@@ -74,6 +74,8 @@ extern "C" {
     fn remove_js(this: &Node);
     #[wasm_bindgen(method, getter = nodeType)]
     fn node_type(this: &Node) -> u32;
+    #[wasm_bindgen(method, getter = nodeName)]
+    fn node_name(this: &Node) -> String;
     #[wasm_bindgen(method, js_name = cloneNode)]
     fn clone_node(this: &Node, deep: bool) -> Node;
     #[wasm_bindgen(method, setter = textContent)]
@@ -440,27 +442,135 @@ fn instantiate(tpl: &'static crate::vdom::Tpl, svg: bool) -> Node {
             id = templates.len() - tpl.walk.starts_with('A') as usize;
             tpl.id.store(id as u32, Ordering::Relaxed);
         }
-        let content = templates[id - 1 + svg as usize].get_or_insert_with(|| {
-            let el = DOCUMENT.with(|d| d.create_element("template"));
-            if svg {
-                el.set_inner_html(&format!("<svg>{}", tpl.html));
-            } else {
-                el.set_inner_html(tpl.html);
-            }
-            let content = el.content();
-            if svg || tpl.walk.starts_with('W') {
-                // Parsed inside an `<svg>` or `<math>`: unwrap.
-                let frag: &Node = content.unchecked_ref();
-                let wrapper = frag.first_child();
-                while let Some(n) = wrapper.first_child_opt() {
-                    frag.insert_before(&n, None);
-                }
-                wrapper.remove_js();
-            }
-            content
-        });
+        let content = templates[id - 1 + svg as usize].get_or_insert_with(|| parse(tpl, svg));
         DOCUMENT.with(|d| d.import_node(content, true))
     })
+}
+
+/// `tpl`'s HTML parsed (if `svg`, in an `<svg>`): the fragment to copy.
+fn parse(tpl: &crate::vdom::Tpl, svg: bool) -> JsValue {
+    let el = DOCUMENT.with(|d| d.create_element("template"));
+    if svg {
+        el.set_inner_html(&format!("<svg>{}", tpl.html));
+    } else {
+        el.set_inner_html(tpl.html);
+    }
+    let content = el.content();
+    if svg || tpl.walk.starts_with('W') {
+        // Parsed inside an `<svg>` or `<math>`: unwrap.
+        let frag: &Node = content.unchecked_ref();
+        let wrapper = frag.first_child();
+        while let Some(n) = wrapper.first_child_opt() {
+            frag.insert_before(&n, None);
+        }
+        wrapper.remove_js();
+    }
+    content
+}
+
+/// Where `walk`'s moves (alone) find no node in `frag`, if anywhere.
+fn walk_fails(frag: &Node, walk: &str) -> Option<usize> {
+    let bytes = walk.as_bytes();
+    let mut cur = frag.clone();
+    let mut stack = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        let next = match bytes[i] {
+            b'f' => {
+                stack.push(cur.clone());
+                cur.first_child_opt()
+            }
+            b'n' => cur.next_sibling(),
+            b'u' => stack.pop(),
+            b'a' | b'p' | b'e' | b'E' => {
+                while bytes[i] != b';' {
+                    i += 1;
+                }
+                Some(cur.clone())
+            }
+            _ => Some(cur.clone()),
+        };
+        let Some(next) = next else { return Some(i) };
+        cur = next;
+        i += 1;
+    }
+    None
+}
+
+/// Appends at most about `n` bytes of `s` to `m` (cut at a character
+/// boundary, and marked).
+fn push_clipped(m: &mut String, s: &str, n: usize) {
+    let mut end = s.len().min(n);
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    // (`get`, not indexing: its panic would bring in kilobytes of formatting.)
+    m.push_str(s.get(..end).unwrap_or_default());
+    if end < s.len() {
+        m.push_str("…");
+    }
+}
+
+/// Panics for a walk that found no node at op `at` (moving from `node`),
+/// with what narrows down why, in a few hundred bytes: the template, the
+/// nodes there (their names only: their text may be the user's), and
+/// whether a fresh copy, from the cache and parsed anew, walks. (A fresh
+/// copy that walks means the copy changed while it was walked.)
+#[cold]
+#[inline(never)]
+fn walk_failed(tpl: &'static crate::vdom::Tpl, svg: bool, at: usize, node: &Node) -> ! {
+    use std::fmt::Write;
+    let walk = tpl.walk;
+    // (Failing `f`, the node has no children; failing `n`, its parent has
+    // no more.)
+    let parent = if walk.as_bytes()[at] == b'f' {
+        node.clone()
+    } else {
+        node.parent_node()
+    };
+    let mut m = String::new();
+    let _ = write!(m, "template walk failed at {at} of `");
+    push_clipped(&mut m, walk, 100);
+    m.push_str(if svg { "` (svg); in " } else { "`; in " });
+    m.push_str(&parent.node_name());
+    m.push_str(": [");
+    let mut child = parent.first_child_opt();
+    let mut count = 0;
+    while let Some(c) = child {
+        if count < 12 {
+            if count > 0 {
+                m.push_str(",");
+            }
+            m.push_str(&c.node_name());
+        }
+        count += 1;
+        child = c.next_sibling();
+    }
+    if count > 12 {
+        let _ = write!(m, ",… ({count})");
+    }
+    m.push_str("]");
+    let copies = [
+        ("cached copy", instantiate(tpl, svg)),
+        (
+            "fresh parse",
+            DOCUMENT.with(|d| d.import_node(&parse(tpl, svg), true)),
+        ),
+    ];
+    for (name, frag) in copies {
+        m.push_str("; ");
+        m.push_str(name);
+        match walk_fails(&frag, walk) {
+            None => m.push_str(": ok"),
+            Some(i) => {
+                let _ = write!(m, ": fails at {i}");
+            }
+        }
+    }
+    m.push_str("; html: `");
+    push_clipped(&mut m, tpl.html, 160);
+    m.push_str("`");
+    panic!("{m}");
 }
 
 /// The element that content mounted in `parent` is in: `parent`, or (if
@@ -585,108 +695,138 @@ fn mount_tpl(vt: &VTpl, pos: Pos<'_>, owner: Option<&Rc<CompState>>) -> MTpl {
     let bytes = walk.as_bytes();
     // (`<a>` is an SVG element in SVG.)
     let svg = bytes.first() == Some(&b'A') && context(pos.parent()).is_some_and(|el| is_svg(&el));
-    let frag = instantiate(vt.tpl, svg);
-    let mut outer = Outer(false);
-    let mut cur = frag.clone();
-    let mut stack: Vec<Node> = Vec::new();
-    let mut roots = Vec::new();
-    let mut holes = Vec::with_capacity(vt.dyns.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let op = bytes[i];
-        i += 1;
-        let dyn_ = vt.dyns.get(holes.len());
-        match op {
-            b'f' => {
-                let child = cur.first_child();
-                stack.push(std::mem::replace(&mut cur, child));
-            }
-            b'n' => cur = cur.next_sibling().unwrap(),
-            b'u' => cur = stack.pop().unwrap(),
-            b'R' => roots.push(Root::Node(cur.clone())),
-            b'W' | b'A' => {}
-            b'a' | b'p' | b'e' | b'E' => {
-                let start = i;
-                while bytes[i] != b';' {
-                    i += 1;
-                }
-                // SAFETY: names are ASCII, delimited by ASCII.
-                let name = unsafe { walk.get_unchecked(start..i) };
-                i += 1;
-                match (op, dyn_) {
-                    (b'a' | b'p', Some(Dyn::Attr(v))) => {
-                        let prop = op == b'p';
-                        if v.is_some() || prop {
-                            set_attr(&cur, name, prop, v);
+    let mut frag = instantiate(vt.tpl, svg);
+    let mut retried = false;
+    'walk: loop {
+        let mut outer = Outer(false);
+        let mut cur = frag.clone();
+        let mut stack: Vec<Node> = Vec::new();
+        let mut roots = Vec::new();
+        let mut holes = Vec::with_capacity(vt.dyns.len());
+        let mut i = 0;
+        while i < bytes.len() {
+            let op = bytes[i];
+            i += 1;
+            let dyn_ = vt.dyns.get(holes.len());
+            match op {
+                b'f' | b'n' => {
+                    let next = if op == b'f' {
+                        cur.first_child_opt()
+                    } else {
+                        cur.next_sibling()
+                    };
+                    let Some(next) = next else {
+                        if retried {
+                            walk_failed(vt.tpl, svg, i - 1, &cur)
                         }
-                        holes.push(MHole::Attr {
-                            el: cur.clone(),
-                            name,
-                            prop,
-                        });
+                        retried = true;
+                        drop(outer);
+                        frag = reparse(vt.tpl, svg, MTpl { roots, holes });
+                        continue 'walk;
+                    };
+                    let prev = std::mem::replace(&mut cur, next);
+                    if op == b'f' {
+                        stack.push(prev);
                     }
-                    (_, Some(Dyn::Listener(f))) => {
-                        let mut l = Listener {
-                            el: cur.clone(),
-                            name,
-                            passive: op == b'E',
-                            f: Default::default(),
-                            closure: None,
-                        };
-                        l.set(f);
-                        holes.push(MHole::Listener(l));
-                    }
-                    _ => mismatch(),
                 }
-            }
-            b'r' => {
-                let Some(Dyn::Ref(r)) = dyn_ else { mismatch() };
-                set_ref(r, &cur);
-                holes.push(MHole::Ref(cur.clone(), r.clone()));
-            }
-            b'c' | b'C' | b'l' => {
-                let Some(Dyn::Child(html)) = dyn_ else {
-                    mismatch()
-                };
-                let (parent, anchor) = if op == b'l' {
-                    (cur.clone(), None)
-                } else {
-                    (stack.last().unwrap().clone(), Some(cur.clone()))
-                };
-                // A top-level hole's parent changes (from the fragment), so
-                // is found through its anchor.
-                let hole_pos = if op == b'C' {
-                    if !outer.0 {
-                        // SAFETY: popped (by `outer`) before `pos` and
-                        // `frag` are out of scope.
-                        let entry = unsafe {
-                            std::mem::transmute::<(Pos<'_>, &Node), (Pos<'static>, &'static Node)>(
-                                (pos, &frag),
-                            )
-                        };
-                        OUTER.with_borrow_mut(|o| o.push(entry));
-                        outer.0 = true;
+                b'u' => cur = stack.pop().unwrap(),
+                b'R' => roots.push(Root::Node(cur.clone())),
+                b'W' | b'A' => {}
+                b'a' | b'p' | b'e' | b'E' => {
+                    let start = i;
+                    while bytes[i] != b';' {
+                        i += 1;
                     }
-                    Pos::stable(None, anchor.as_ref())
-                } else {
-                    Pos::stable(Some(&parent), anchor.as_ref())
-                };
-                let m = mount(html, hole_pos, owner);
-                if op == b'C' {
-                    roots.push(Root::Hole(holes.len()));
+                    // SAFETY: names are ASCII, delimited by ASCII.
+                    let name = unsafe { walk.get_unchecked(start..i) };
+                    i += 1;
+                    match (op, dyn_) {
+                        (b'a' | b'p', Some(Dyn::Attr(v))) => {
+                            let prop = op == b'p';
+                            if v.is_some() || prop {
+                                set_attr(&cur, name, prop, v);
+                            }
+                            holes.push(MHole::Attr {
+                                el: cur.clone(),
+                                name,
+                                prop,
+                            });
+                        }
+                        (_, Some(Dyn::Listener(f))) => {
+                            let mut l = Listener {
+                                el: cur.clone(),
+                                name,
+                                passive: op == b'E',
+                                f: Default::default(),
+                                closure: None,
+                            };
+                            l.set(f);
+                            holes.push(MHole::Listener(l));
+                        }
+                        _ => mismatch(),
+                    }
                 }
-                holes.push(MHole::Child {
-                    parent: (op != b'C').then_some(parent),
-                    anchor,
-                    m,
-                });
+                b'r' => {
+                    let Some(Dyn::Ref(r)) = dyn_ else { mismatch() };
+                    set_ref(r, &cur);
+                    holes.push(MHole::Ref(cur.clone(), r.clone()));
+                }
+                b'c' | b'C' | b'l' => {
+                    let Some(Dyn::Child(html)) = dyn_ else {
+                        mismatch()
+                    };
+                    let (parent, anchor) = if op == b'l' {
+                        (cur.clone(), None)
+                    } else {
+                        (stack.last().unwrap().clone(), Some(cur.clone()))
+                    };
+                    // A top-level hole's parent changes (from the fragment), so
+                    // is found through its anchor.
+                    let hole_pos = if op == b'C' {
+                        if !outer.0 {
+                            // SAFETY: popped (by `outer`) before `pos` and
+                            // `frag` are out of scope.
+                            let entry = unsafe {
+                                std::mem::transmute::<(Pos<'_>, &Node), (Pos<'static>, &'static Node)>(
+                                    (pos, &frag),
+                                )
+                            };
+                            OUTER.with_borrow_mut(|o| o.push(entry));
+                            outer.0 = true;
+                        }
+                        Pos::stable(None, anchor.as_ref())
+                    } else {
+                        Pos::stable(Some(&parent), anchor.as_ref())
+                    };
+                    let m = mount(html, hole_pos, owner);
+                    if op == b'C' {
+                        roots.push(Root::Hole(holes.len()));
+                    }
+                    holes.push(MHole::Child {
+                        parent: (op != b'C').then_some(parent),
+                        anchor,
+                        m,
+                    });
+                }
+                _ => mismatch(),
             }
-            _ => mismatch(),
         }
+        drop(outer);
+        insert(pos, &frag);
+        return MTpl { roots, holes };
     }
-    drop(outer);
-    insert(pos, &frag);
-    MTpl { roots, holes }
+}
+
+/// After a walk found no node in a copy of `tpl`: undoes what it mounted
+/// (`partial`), and returns a copy of the template parsed anew, in place of
+/// the cached one (which may be what changed), to try again.
+#[cold]
+#[inline(never)]
+fn reparse(tpl: &'static crate::vdom::Tpl, svg: bool, partial: MTpl) -> Node {
+    M::Tpl(Box::new(partial)).unmount(false);
+    let id = tpl.id.load(Ordering::Relaxed) as usize;
+    TEMPLATES.with_borrow_mut(|templates| templates[id - 1 + svg as usize] = None);
+    instantiate(tpl, svg)
 }
 
 #[cold]

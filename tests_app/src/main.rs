@@ -91,6 +91,7 @@ fn take_log() -> Vec<String> {
 mod issues;
 mod regressions;
 mod review;
+mod walk;
 
 // ------------------------------------------------------------------ tests
 
@@ -978,6 +979,12 @@ async fn run() {
         ("twice", Box::pin(regressions::test_twice())),
         ("uncontrolled", Box::pin(regressions::test_uncontrolled())),
         ("switching", Box::pin(regressions::test_switching())),
+        ("walk_bad_copy", Box::pin(walk::test_walk_bad_copy())),
+        ("walk_bad_cache", Box::pin(walk::test_walk_bad_cache())),
+        (
+            "walk_mutated_once",
+            Box::pin(walk::test_walk_mutated_once()),
+        ),
     ];
     let mut failed = 0;
     let total = tests.len();
