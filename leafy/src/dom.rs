@@ -507,7 +507,7 @@ fn push_clipped(m: &mut String, s: &str, n: usize) {
     // (`get`, not indexing: its panic would bring in kilobytes of formatting.)
     m.push_str(s.get(..end).unwrap_or_default());
     if end < s.len() {
-        m.push_str("…");
+        m.push('…');
     }
 }
 
@@ -539,7 +539,7 @@ fn walk_failed(tpl: &'static crate::vdom::Tpl, svg: bool, at: usize, node: &Node
     while let Some(c) = child {
         if count < 12 {
             if count > 0 {
-                m.push_str(",");
+                m.push(',');
             }
             m.push_str(&c.node_name());
         }
@@ -549,7 +549,7 @@ fn walk_failed(tpl: &'static crate::vdom::Tpl, svg: bool, at: usize, node: &Node
     if count > 12 {
         let _ = write!(m, ",… ({count})");
     }
-    m.push_str("]");
+    m.push(']');
     let copies = [
         ("cached copy", instantiate(tpl, svg)),
         (
@@ -569,7 +569,7 @@ fn walk_failed(tpl: &'static crate::vdom::Tpl, svg: bool, at: usize, node: &Node
     }
     m.push_str("; html: `");
     push_clipped(&mut m, tpl.html, 160);
-    m.push_str("`");
+    m.push('`');
     panic!("{m}");
 }
 
