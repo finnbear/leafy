@@ -767,7 +767,9 @@ mod tests {
         assert!(!renders(int, || drop(use_state(|| 1i32))));
         assert!(!renders(int, || drop(use_state(String::new))));
         assert!(!renders(int, || drop(use_mut_ref(|| 1u32))));
-        let context: fn() = || drop(use_context::<u32>());
+        let context: fn() = || {
+            let _ = use_context::<u32>();
+        };
         assert!(renders(context, context));
         assert!(!renders(int, context));
     }
