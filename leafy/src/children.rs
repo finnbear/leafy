@@ -2,7 +2,7 @@
 //! properties of their `<C/>` children.
 
 use crate::component::{AnyComp, BaseComponent, PropsOf, VComp};
-use crate::vdom::{Html, IntoPropValue, Key};
+use crate::vdom::{Html, IntoPropValue, Key, Kind};
 use std::any::TypeId;
 use std::fmt;
 use std::marker::PhantomData;
@@ -110,7 +110,7 @@ impl<C: BaseComponent> VChild<C> {
 
 impl<C: BaseComponent> From<VChild<C>> for Html {
     fn from(c: VChild<C>) -> Self {
-        Html::Comp(c.props.0)
+        Kind::Comp(c.props.0).into()
     }
 }
 
@@ -150,16 +150,16 @@ impl<C: BaseComponent> Deref for ChildProps<C> {
 }
 
 fn collect<C: BaseComponent>(html: Html, out: &mut Vec<VChild<C>>) {
-    match html {
-        Html::Empty => {}
-        Html::List(l) => {
+    match html.kind() {
+        Kind::Empty => {}
+        Kind::List(l) => {
             for c in l.children.iter() {
                 collect(c.clone(), out);
             }
         }
-        Html::Comp(c) if c.type_id == TypeId::of::<PropsOf<C>>() => out.push(VChild {
+        Kind::Comp(c) if c.type_id == TypeId::of::<PropsOf<C>>() => out.push(VChild {
             key: c.key.clone(),
-            props: ChildProps(c, PhantomData),
+            props: ChildProps(c.clone(), PhantomData),
         }),
         _ => panic!("expected only <{}/> children", std::any::type_name::<C>()),
     }

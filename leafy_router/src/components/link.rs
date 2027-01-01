@@ -1,19 +1,60 @@
 use leafy::prelude::*;
 use leafy::virtual_dom::AttrValue;
-use serde::Serialize;
 use wasm_bindgen::UnwrapThrowExt;
 
+use crate::history::EntryState;
+#[cfg(feature = "hash")]
 use crate::navigator::NavigatorKind;
 use crate::prelude::*;
-use crate::{utils, Routable};
+use crate::Routable;
+
+/// What a [`Link`](struct@Link)'s query can be: whatever serde can serialize,
+/// by the feature `query`; without it, only the default `()`.
+pub trait LinkQuery: Clone + PartialEq {
+    #[doc(hidden)]
+    fn to_query_str(&self) -> Option<String>;
+}
+
+#[cfg(feature = "query")]
+impl<T: Clone + PartialEq + serde::Serialize> LinkQuery for T {
+    fn to_query_str(&self) -> Option<String> {
+        serde_urlencoded::to_string(self).ok()
+    }
+}
+
+#[cfg(not(feature = "query"))]
+impl LinkQuery for () {
+    fn to_query_str(&self) -> Option<String> {
+        None
+    }
+}
+
+/// What a [`Link`](struct@Link)'s state can be: anything, by the feature
+/// `state`; without it, only the default `()`.
+pub trait LinkState: Clone + PartialEq {
+    #[doc(hidden)]
+    fn into_entry(self) -> EntryState;
+}
+
+#[cfg(feature = "state")]
+impl<T: Clone + PartialEq + 'static> LinkState for T {
+    fn into_entry(self) -> EntryState {
+        Some(std::rc::Rc::new(self))
+    }
+}
+
+#[cfg(not(feature = "state"))]
+impl LinkState for () {
+    fn into_entry(self) -> EntryState {}
+}
 
 /// Props for [`Link`](struct@Link)
 #[derive(Properties, Clone, PartialEq)]
 pub struct LinkProps<R, Q = (), S = ()>
 where
     R: Routable,
-    Q: Clone + PartialEq + Serialize,
-    S: Clone + PartialEq,
+    Q: LinkQuery,
+    S: LinkState,
 {
     /// CSS classes to add to the anchor element (optional).
     #[prop_or_default]
@@ -40,8 +81,8 @@ where
 pub fn Link<R, Q = (), S = ()>(props: &LinkProps<R, Q, S>) -> Html
 where
     R: Routable + 'static,
-    Q: Clone + PartialEq + Serialize + 'static,
-    S: Clone + PartialEq + 'static,
+    Q: LinkQuery + 'static,
+    S: LinkState + 'static,
 {
     let LinkProps {
         classes,
@@ -66,35 +107,29 @@ where
                 return;
             }
             e.prevent_default();
-            match (&state, &query) {
-                (None, None) => {
-                    navigator.push(&to);
-                }
-                (Some(state), None) => {
-                    navigator.push_with_state(&to, state.clone());
-                }
-                (None, Some(query)) => {
-                    navigator
-                        .push_with_query(&to, query)
-                        .expect_throw("failed push history with query");
-                }
-                (Some(state), Some(query)) => {
-                    navigator
-                        .push_with_query_and_state(&to, query, state.clone())
-                        .expect_throw("failed push history with query and state");
-                }
-            }
+            let query = query.as_ref().map(|query| {
+                query
+                    .to_query_str()
+                    .expect_throw("failed to serialize query")
+            });
+            let state = state.clone().map(S::into_entry).unwrap_or_default();
+            navigator.push_entry(&to, query.as_deref(), state);
         })
     };
 
     let href = {
         let route_s = to.to_path();
         let pathname = navigator.prefix_basename(&route_s);
-        let mut path = query
-            .and_then(|query| serde_urlencoded::to_string(query).ok())
-            .and_then(|query| utils::compose_path(&pathname, &query))
-            .unwrap_or_else(|| pathname.into_owned());
+        #[cfg(feature = "query")]
+        let composed = query
+            .and_then(|query| query.to_query_str())
+            .and_then(|query| crate::utils::compose_path(&pathname, &query));
+        #[cfg(not(feature = "query"))]
+        let composed = None;
+        #[cfg_attr(not(feature = "hash"), allow(unused_mut))]
+        let mut path = composed.unwrap_or_else(|| pathname.into_owned());
 
+        #[cfg(feature = "hash")]
         if navigator.kind() == NavigatorKind::Hash {
             path.insert(0, '#');
         }

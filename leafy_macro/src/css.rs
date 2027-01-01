@@ -25,8 +25,7 @@ pub fn css(input: TokenStream, global: bool) -> TokenStream {
     let (class, css) = if global {
         (String::new(), minify(&sheet.to_style_str(None)))
     } else {
-        // Named for its rules, so a class is the same in every build, and on
-        // the server and in the browser.
+        // Named for its rules, so a class is the same in every build.
         let hash = fnv1a(&minify(&sheet.to_style_str(Some(CLASS_PREFIX))));
         let class = format!("{CLASS_PREFIX}{:010x}", hash & 0xff_ffff_ffff);
         let css = minify(&sheet.to_style_str(Some(&class)));
@@ -42,8 +41,18 @@ pub fn css(input: TokenStream, global: bool) -> TokenStream {
     } else {
         quote!(::leafy::CssClass::__new(&__CSS))
     };
+    // In the browser, a class is numbered when first used, so its name (which
+    // doesn't compress) isn't in the wasm.
+    let unnamed = if global {
+        css.clone()
+    } else {
+        css.replace(&class, "\u{1}")
+    };
     quote!({
+        #[cfg(not(target_arch = "wasm32"))]
         static __CSS: ::leafy::Css = ::leafy::Css::__new(#class, #css);
+        #[cfg(target_arch = "wasm32")]
+        static __CSS: ::leafy::Css = ::leafy::Css::__new(#unnamed);
         #make
     })
 }
@@ -52,7 +61,7 @@ pub fn css(input: TokenStream, global: bool) -> TokenStream {
 /// matter: around `{`, `}` and `;`, before `,`, and after `:` and `,`. Not
 /// before `:`, where a space is a descendant combinator (`a :hover`). Quoted
 /// strings are copied as they are.
-fn minify(css: &str) -> String {
+pub(crate) fn minify(css: &str) -> String {
     let mut out = String::with_capacity(css.len());
     let mut chars = css.chars().peekable();
     let mut pending_space = false;

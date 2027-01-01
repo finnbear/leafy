@@ -77,6 +77,17 @@ fn memo(
     cb
 }
 
+/// [`memo`] in `scope`'s component.
+#[inline(never)]
+fn memo_in<C: Component>(
+    scope: &Scope<C>,
+    id: TypeId,
+    make: Thunk<'_, (), AnyCallback>,
+) -> AnyCallback {
+    let cell = scope.cell.upgrade();
+    memo(cell.as_ref().map(|c| &c.callbacks), id, make)
+}
+
 /// The key of a [`Scope::batch_callback`]'s function of type `F` (another
 /// than for [`Scope::callback`]'s).
 struct Batch<F>(F);
@@ -90,10 +101,9 @@ fn memoized<C: Component, K: 'static, IN, OUT>(
     scope: &Scope<C>,
     make: impl FnOnce() -> Callback<IN, OUT>,
 ) -> Callback<IN, OUT> {
-    let cell = scope.cell.upgrade();
     // (A function's type determines its input type, up to lifetimes.)
-    let any = memo(
-        cell.as_ref().map(|c| &c.callbacks),
+    let any = memo_in(
+        scope,
         TypeId::of::<K>(),
         Thunk::new(&mut Some(move |()| make().into_any())),
     );
@@ -257,14 +267,14 @@ impl<C: Component> BaseComponent for C {
     type Properties = C::Properties;
 
     fn __run(_props: &C::Properties, state: &Rc<CompState>) -> Option<Html> {
-        let cell = use_slot(Thunk::new(&mut Some(|()| StructCell::<C> {
+        let cell = use_slot(|| StructCell::<C> {
             comp: RefCell::new(None),
             messages: Default::default(),
             vcomp: RefCell::new(None),
             state: Rc::downgrade(state),
             first: Cell::new(true),
             callbacks: Default::default(),
-        })));
+        });
         let vcomp = state.vcomp.borrow().clone();
         let old = cell.vcomp.replace(Some(vcomp.clone()));
         let ctx = cell.context().unwrap();

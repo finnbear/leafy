@@ -1,10 +1,15 @@
 use std::borrow::Cow;
 
-use crate::history::{AnyHistory, History, HistoryError, HistoryResult};
+use crate::history::{AnyHistory, EntryState, History};
+#[cfg(feature = "query")]
+use crate::history::{HistoryError, HistoryResult};
+#[cfg(feature = "query")]
 use crate::query::ToQuery;
 use crate::routable::Routable;
 
+#[cfg(feature = "query")]
 pub type NavigationError = HistoryError;
+#[cfg(feature = "query")]
 pub type NavigationResult<T> = HistoryResult<T>;
 
 /// The kind of Navigator Provider.
@@ -13,6 +18,7 @@ pub enum NavigatorKind {
     /// Browser History.
     Browser,
     /// Hash History.
+    #[cfg(feature = "hash")]
     Hash,
     /// Memory History.
     Memory,
@@ -63,6 +69,25 @@ impl Navigator {
         self.inner.push(self.prefix_basename(&route.to_path()));
     }
 
+    /// [`Self::push`] with what a `Link` has of a query and a state.
+    pub(crate) fn push_entry<R: Routable>(
+        &self,
+        route: &R,
+        query: Option<&str>,
+        state: EntryState,
+    ) {
+        let path = route.to_path();
+        let path = self.prefix_basename(&path);
+        #[cfg(feature = "query")]
+        let path = match query {
+            Some(query) => crate::query::with_query(&path, query).into(),
+            None => path,
+        };
+        #[cfg(not(feature = "query"))]
+        let _ = query;
+        self.inner.navigate(&path, false, state);
+    }
+
     /// Replaces the current history entry with provided [`Routable`] and [`None`] state.
     pub fn replace<R>(&self, route: &R)
     where
@@ -72,6 +97,7 @@ impl Navigator {
     }
 
     /// Pushes a [`Routable`] entry with state.
+    #[cfg(feature = "state")]
     pub fn push_with_state<R, T>(&self, route: &R, state: T)
     where
         R: Routable,
@@ -82,6 +108,7 @@ impl Navigator {
     }
 
     /// Replaces the current history entry with provided [`Routable`] and state.
+    #[cfg(feature = "state")]
     pub fn replace_with_state<R, T>(&self, route: &R, state: T)
     where
         R: Routable,
@@ -92,6 +119,7 @@ impl Navigator {
     }
 
     /// Same as `.push()` but affix the queries to the end of the route.
+    #[cfg(feature = "query")]
     pub fn push_with_query<R, Q>(&self, route: &R, query: Q) -> Result<(), Q::Error>
     where
         R: Routable,
@@ -102,6 +130,7 @@ impl Navigator {
     }
 
     /// Same as `.replace()` but affix the queries to the end of the route.
+    #[cfg(feature = "query")]
     pub fn replace_with_query<R, Q>(&self, route: &R, query: Q) -> Result<(), Q::Error>
     where
         R: Routable,
@@ -112,6 +141,7 @@ impl Navigator {
     }
 
     /// Same as `.push_with_state()` but affix the queries to the end of the route.
+    #[cfg(all(feature = "query", feature = "state"))]
     pub fn push_with_query_and_state<R, Q, T>(
         &self,
         route: &R,
@@ -128,6 +158,7 @@ impl Navigator {
     }
 
     /// Same as `.replace_with_state()` but affix the queries to the end of the route.
+    #[cfg(all(feature = "query", feature = "state"))]
     pub fn replace_with_query_and_state<R, Q, T>(
         &self,
         route: &R,
@@ -150,6 +181,7 @@ impl Navigator {
     pub fn kind(&self) -> NavigatorKind {
         match &self.inner {
             AnyHistory::Browser(_) => NavigatorKind::Browser,
+            #[cfg(feature = "hash")]
             AnyHistory::Hash(_) => NavigatorKind::Hash,
             AnyHistory::Memory(_) => NavigatorKind::Memory,
         }

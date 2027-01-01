@@ -59,9 +59,16 @@
 //!
 //! # State
 //!
-//! The [`Location`](gloo::history::Location) API has a way to access / store state associated with
-//! session history. Please consult [`location.state()`](crate::history::Location::state) for
-//! detailed usage.
+//! The [`Location`](crate::history::Location) API has a way to access / store state associated with
+//! session history: its `state()`.
+//!
+//! # Features
+//!
+//! All on by default, for what yew-router has; without them, a smaller wasm.
+//!
+//! - `hash`: [`HashRouter`] and `HashHistory`.
+//! - `query`: queries from and to Rust types, as [`query`] does them.
+//! - `state`: a state with a history's entry.
 
 extern crate self as leafy_router;
 
@@ -78,23 +85,14 @@ pub mod switch;
 pub mod utils;
 
 pub use routable::{AnyRoute, Routable};
-pub use router::{BrowserRouter, HashRouter, Router};
+#[cfg(feature = "hash")]
+pub use router::HashRouter;
+pub use router::{BrowserRouter, Router};
 pub use switch::Switch;
 
-pub mod history {
-    //! A module that provides universal session history and location information.
-
-    pub use gloo::history::{
-        AnyHistory, BrowserHistory, HashHistory, History, HistoryError, HistoryResult, Location,
-        MemoryHistory,
-    };
-}
-
-pub mod query {
-    //! A module that provides custom query serialization & deserialization.
-
-    pub use gloo::history::query::{FromQuery, Raw, ToQuery};
-}
+pub mod history;
+#[cfg(feature = "query")]
+pub mod query;
 
 pub mod prelude {
     //! Prelude module to be imported when working with `yew-router`.
@@ -104,9 +102,13 @@ pub mod prelude {
     pub use crate::components::{Link, Redirect};
     pub use crate::history::Location;
     pub use crate::hooks::*;
-    pub use crate::navigator::{NavigationError, NavigationResult, Navigator};
+    pub use crate::navigator::Navigator;
+    #[cfg(feature = "query")]
+    pub use crate::navigator::{NavigationError, NavigationResult};
 
+    #[cfg(feature = "hash")]
+    pub use crate::HashRouter;
     #[doc(no_inline)]
     pub use crate::Routable;
-    pub use crate::{BrowserRouter, HashRouter, Router, Switch};
+    pub use crate::{BrowserRouter, Router, Switch};
 }

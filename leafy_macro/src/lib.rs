@@ -224,6 +224,14 @@ pub fn function_component(attr: TokenStream, item: TokenStream) -> TokenStream {
     }
     let fn_name_same = *fn_name == name;
     let allow = fn_name_same.then(|| quote!(#[allow(non_snake_case)]));
+    // `LEAFY_OPTIMIZE_SIZE` lists the crates (by spaces) whose components are
+    // compiled for size, however the crate is: they need the unstable feature
+    // `optimize_attribute`.
+    let small = std::env::var("CARGO_PKG_NAME")
+        .ok()
+        .zip(std::env::var("LEAFY_OPTIMIZE_SIZE").ok())
+        .is_some_and(|(name, small)| small.split(' ').any(|small| small == name))
+        .then(|| quote!(#[optimize(size)]));
     fix_paths(quote!(
         #(#docs)*
         #[allow(non_camel_case_types)]
@@ -244,6 +252,7 @@ pub fn function_component(attr: TokenStream, item: TokenStream) -> TokenStream {
         }
 
         #allow
+        #small
         #func
     ))
     .into()
@@ -290,9 +299,9 @@ fn derive_properties_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
         return Err(syn::Error::new_spanned(&input, "expected a struct"));
     };
     let empty = Punctuated::new();
-    let (fields, unit) = match &data.fields {
-        Fields::Named(f) => (&f.named, false),
-        Fields::Unit => (&empty, true),
+    let fields = match &data.fields {
+        Fields::Named(f) => &f.named,
+        Fields::Unit => &empty,
         Fields::Unnamed(_) => {
             return Err(syn::Error::new_spanned(&input, "expected named fields"));
         }
@@ -369,104 +378,76 @@ fn derive_properties_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
             }
         })
         .collect();
-    let type_param_names: Vec<&Ident> = generics
-        .params
-        .iter()
-        .filter_map(|p| match p {
-            GenericParam::Type(t) => Some(&t.ident),
-            _ => None,
-        })
-        .collect();
-    let field_names: Vec<&Ident> = fields_info.iter().map(|f| &f.0).collect();
-    let field_tys: Vec<&Type> = fields_info.iter().map(|f| &f.1).collect();
     let unit_markers = markers.iter().map(|_| quote!(()));
 
-    let setters = fields_info.iter().enumerate().map(|(i, (fname, fty, _))| {
-        if let Some(r) = required.iter().position(|&j| j == i) {
-            let out_markers = markers.iter().enumerate().map(|(k, m)| {
-                if k == r {
-                    quote!(::leafy::__Set)
-                } else {
-                    quote!(#m)
-                }
-            });
-            let others = field_names.iter().filter(|n| **n != fname).collect::<Vec<_>>();
-            quote!(
-                #[inline(always)]
-                #[allow(non_snake_case)]
-                pub fn #fname(self, value: impl ::leafy::IntoPropValue<#fty>) -> #builder<#(#param_names,)* #(#out_markers),*> {
-                    #builder {
-                        #fname: ::std::option::Option::Some(value.into_prop_value()),
-                        #(#others: self.#others,)*
-                        __marker: ::std::marker::PhantomData,
-                    }
-                }
-            )
+    // Bits of `set`: a field's index among those with a default.
+    let mut defaulted = 0u32;
+    let mut setters = Vec::new();
+    let mut defaults = Vec::new();
+    for (i, (fname, fty, default)) in fields_info.iter().enumerate() {
+        let required = required.iter().position(|&j| j == i);
+        let out_markers = markers.iter().enumerate().map(|(k, m)| {
+            if Some(k) == required {
+                quote!(::leafy::__Set)
+            } else {
+                quote!(#m)
+            }
+        });
+        let set = if required.is_some() {
+            quote!(self.set)
         } else {
-            quote!(
-                #[inline(always)]
-                #[allow(non_snake_case)]
-                pub fn #fname(mut self, value: impl ::leafy::IntoPropValue<#fty>) -> Self {
-                    self.#fname = ::std::option::Option::Some(value.into_prop_value());
-                    self
+            let bit = 1u64.checked_shl(defaulted).ok_or_else(|| {
+                syn::Error::new_spanned(fname, "at most 64 properties can have a default")
+            })?;
+            defaulted += 1;
+            let value = match default {
+                Default_::Or(e) => quote!(#e),
+                Default_::OrElse(e) => quote!((#e)()),
+                _ => quote!(::std::default::Default::default()),
+            };
+            defaults.push(quote!(
+                if set & #bit == 0 {
+                    let v: #fty = #value;
+                    unsafe { (&raw mut (*props).#fname).write(v) }
                 }
-            )
-        }
-    });
-
-    let build_fields = fields_info.iter().map(|(fname, fty, default)| match default {
-        Default_::Required => {
-            quote!(#fname: match self.#fname { ::std::option::Option::Some(v) => v, ::std::option::Option::None => ::leafy::__missing_prop() })
-        }
-        Default_::Default => {
-            quote!(#fname: self.#fname.unwrap_or_default())
-        }
-        Default_::Or(e) => {
-            quote!(#fname: match self.#fname { ::std::option::Option::Some(v) => v, ::std::option::Option::None => { let v: #fty = #e; v } })
-        }
-        Default_::OrElse(e) => {
-            quote!(#fname: match self.#fname { ::std::option::Option::Some(v) => v, ::std::option::Option::None => { let v: #fty = (#e)(); v } })
-        }
-    });
-
-    let construct = if unit {
-        let _ = build_fields;
-        quote!(#name)
-    } else {
-        quote!(#name { #(#build_fields,)* })
-    };
-
+            ));
+            quote!(self.set | #bit)
+        };
+        setters.push(quote!(
+            #[inline(always)]
+            #[allow(non_snake_case)]
+            pub fn #fname(self, value: impl ::leafy::IntoPropValue<#fty>) -> #builder<#(#param_names,)* #(#out_markers),*> {
+                let v: #fty = value.into_prop_value();
+                // SAFETY: valid for writes (see `Properties`).
+                unsafe { (&raw mut (*self.props).#fname).write(v) }
+                #builder { props: self.props, set: #set, __marker: ::std::marker::PhantomData }
+            }
+        ));
+    }
     let where_preds = where_clause.map(|w| {
         let p = w.predicates.iter();
         quote!(#(#p,)*)
     });
 
-    // Shared by every use of the component (there is one instantiation, as
-    // all required properties are set), unless trivial.
-    let defaulted = fields_info.len() - required.len();
-    let build_inline = if defaulted > 0 {
-        quote!(#[inline(never)])
-    } else {
-        quote!(#[inline(always)])
-    };
-    // (Out of line, `builder()` costs more than it saves.)
-    let builder_inline = quote!(#[inline(always)]);
     Ok(quote!(
         #[doc(hidden)]
         #[allow(non_camel_case_types, non_snake_case)]
         #vis struct #builder<#(#params,)* #(#markers),*> #where_clause {
-            #(#field_names: ::std::option::Option<#field_tys>,)*
-            __marker: ::std::marker::PhantomData<(fn() -> (#(#type_param_names,)*), #(#markers,)*)>,
+            props: *mut #name #ty_generics,
+            set: u64,
+            __marker: ::std::marker::PhantomData<(#(#markers,)*)>,
         }
 
         impl #impl_generics ::leafy::Properties for #name #ty_generics #where_clause {
             type Builder = #builder<#(#param_names,)* #(#unit_markers),*>;
-            #builder_inline
-            fn builder() -> Self::Builder {
-                #builder {
-                    #(#field_names: ::std::option::Option::None,)*
-                    __marker: ::std::marker::PhantomData,
-                }
+            #[inline(always)]
+            fn __builder(props: *mut Self) -> Self::Builder {
+                #builder { props, set: 0, __marker: ::std::marker::PhantomData }
+            }
+            #[inline]
+            #[allow(unused_variables)]
+            unsafe fn __defaults(props: *mut Self, set: u64) {
+                #(#defaults)*
             }
         }
 
@@ -483,20 +464,8 @@ fn derive_properties_impl(input: DeriveInput) -> syn::Result<TokenStream2> {
         {
             type Output = #name #ty_generics;
             #[inline(always)]
-            fn __build(self) -> #name #ty_generics {
-                #construct
-            }
-        }
-
-        #[allow(non_camel_case_types)]
-        impl<#(#params,)* #(#markers),*> #builder<#(#param_names,)* #(#markers),*>
-        where
-            #where_preds
-            #(#markers: ::leafy::__IsSet,)*
-        {
-            #build_inline
-            pub fn build(self) -> #name #ty_generics {
-                ::leafy::__Build::__build(self)
+            fn __finish(self) -> (*mut Self::Output, u64) {
+                (self.props, self.set)
             }
         }
     ))
@@ -520,10 +489,7 @@ pub fn props(input: TokenStream) -> TokenStream {
         let name = html::prop_ident(name);
         quote::quote_spanned!(name.span()=> .#name(#value))
     });
-    fix_paths(quote!({
-        ::leafy::__Build::__build(<#ty as ::leafy::Properties>::builder() #(#sets)*)
-    }))
-    .into()
+    fix_paths(quote!(::leafy::__props::<#ty, _>(|__b| __b #(#sets)*))).into()
 }
 
 struct PropsInput {

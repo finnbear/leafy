@@ -44,17 +44,35 @@ unsafe fn drop_f<IN, OUT, F>(p: *mut Header) {
     unsafe { ptr::drop_in_place(&mut (*(p as *mut CbBox<IN, OUT, F>)).f) }
 }
 
+/// Allocates a `CbBox` (of any function: `call` is erased) and writes its
+/// prefix.
 #[inline(never)]
-fn alloc_box(layout: Layout) -> NonNull<Header> {
-    // SAFETY: the layout has nonzero size (it contains a header).
-    let p = unsafe { alloc(layout) };
-    match NonNull::new(p as *mut Header) {
-        Some(p) => p,
-        None => handle_alloc_error(layout),
+fn alloc_box(
+    size: usize,
+    align: usize,
+    drop: Option<unsafe fn(*mut Header)>,
+    call: *const (),
+) -> NonNull<Header> {
+    // SAFETY: a type's layout, of nonzero size (it contains a header).
+    unsafe {
+        let layout = Layout::from_size_align_unchecked(size, align);
+        let Some(p) = NonNull::new(alloc(layout) as *mut Header) else {
+            handle_alloc_error(layout)
+        };
+        let prefix = p.as_ptr() as *mut Prefix<(), ()>;
+        (&raw mut (*prefix).header).write(Header {
+            strong: Cell::new(1),
+            size,
+            align,
+            drop,
+        });
+        // (Function pointers of any type have one layout.)
+        (&raw mut (*prefix).call).cast::<*const ()>().write(call);
+        p
     }
 }
 
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn inc(p: NonNull<Header>) {
     // SAFETY: `p` is live.
     let strong = unsafe { &p.as_ref().strong };
@@ -67,7 +85,7 @@ fn inc(p: NonNull<Header>) {
     strong.set(n);
 }
 
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn dec(p: NonNull<Header>) {
     // SAFETY: `p` is live until the count reaches zero.
     unsafe {
@@ -94,30 +112,18 @@ pub struct Callback<IN, OUT = ()> {
 impl<IN, OUT, F: Fn(IN) -> OUT + 'static> From<F> for Callback<IN, OUT> {
     #[inline]
     fn from(f: F) -> Self {
-        let layout = Layout::new::<CbBox<IN, OUT, F>>();
-        let ptr = alloc_box(layout);
-        // SAFETY: `ptr` is a fresh allocation of `layout`.
-        unsafe {
-            ptr::write(
-                ptr.as_ptr() as *mut CbBox<IN, OUT, F>,
-                CbBox {
-                    prefix: Prefix {
-                        header: Header {
-                            strong: Cell::new(1),
-                            size: layout.size(),
-                            align: layout.align(),
-                            drop: if std::mem::needs_drop::<F>() {
-                                Some(drop_f::<IN, OUT, F>)
-                            } else {
-                                None
-                            },
-                        },
-                        call: call::<IN, OUT, F>,
-                    },
-                    f,
-                },
-            );
-        }
+        let ptr = alloc_box(
+            size_of::<CbBox<IN, OUT, F>>(),
+            align_of::<CbBox<IN, OUT, F>>(),
+            if std::mem::needs_drop::<F>() {
+                Some(drop_f::<IN, OUT, F>)
+            } else {
+                None
+            },
+            call::<IN, OUT, F> as unsafe fn(*const Header, IN) -> OUT as *const (),
+        );
+        // SAFETY: `ptr` is a fresh `CbBox<IN, OUT, F>`, but for `f`.
+        unsafe { (&raw mut (*(ptr.as_ptr() as *mut CbBox<IN, OUT, F>)).f).write(f) }
         Self {
             ptr,
             _marker: PhantomData,

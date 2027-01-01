@@ -6,6 +6,8 @@ use crate::{AttrValue, NodeRef};
 use std::borrow::Cow;
 use std::fmt;
 use std::marker::PhantomData;
+#[cfg(target_arch = "wasm32")]
+use std::mem::ManuallyDrop;
 use std::rc::Rc;
 use std::sync::atomic::AtomicU32;
 use web_sys::Event;
@@ -35,24 +37,86 @@ pub struct Tpl {
 #[cfg(not(target_arch = "wasm32"))]
 pub struct SsrHole(pub u32, pub u8, pub &'static str);
 
-/// A rendered value, cheap to clone.
+/// A rendered value, cheap to clone: one pointer (null if [`Kind::Empty`]),
+/// so that code building, passing and returning it moves one register rather
+/// than copying a structure through the stack.
+///
+/// (On servers, where speed matters more, the [`Kind`] itself: no allocation
+/// for a text or a component.)
+#[cfg(target_arch = "wasm32")]
 #[derive(Default)]
-pub enum Html {
+pub struct Html(ManuallyDrop<Option<Rc<Kind>>>);
+#[cfg(not(target_arch = "wasm32"))]
+pub struct Html(Kind);
+
+/// What a [`Kind`] has of something large: itself, or on servers, where an
+/// [`Html`] is a `Kind`, a pointer.
+#[cfg(target_arch = "wasm32")]
+pub type Shared<T> = T;
+#[cfg(not(target_arch = "wasm32"))]
+pub type Shared<T> = Rc<T>;
+
+#[cfg(target_arch = "wasm32")]
+fn shared<T>(t: T) -> Shared<T> {
+    t
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn shared<T>(t: T) -> Shared<T> {
+    Rc::new(t)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Default for Html {
+    fn default() -> Self {
+        Self(Kind::Empty)
+    }
+}
+
+/// What an [`Html`] is.
+#[cfg_attr(not(target_arch = "wasm32"), derive(Clone))]
+pub enum Kind {
     /// Nothing.
-    #[default]
     Empty,
     /// A text node.
     Text(AttrValue),
     /// An instance of an `html!` template, with the values of its holes.
-    Tpl(Rc<VTpl>),
+    Tpl(Shared<VTpl>),
     /// A fragment: a list of nodes, which may be keyed.
-    List(Rc<VList>),
+    List(Shared<VList>),
     /// A component, with its key and properties.
     Comp(Rc<VComp>),
     /// Raw HTML, parsed in the context of its parent element.
     Raw(AttrValue),
     /// An existing DOM node.
     VRef(web_sys::Node),
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for Html {
+    #[inline]
+    fn drop(&mut self) {
+        // By value, out of line: a register, not the address of a local.
+        #[cfg_attr(target_arch = "wasm32", inline(never))]
+        fn dec(_: Option<Rc<Kind>>) {}
+        // SAFETY: dropped once, here.
+        dec(unsafe { ManuallyDrop::take(&mut self.0) })
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl From<Kind> for Html {
+    #[inline]
+    fn from(kind: Kind) -> Self {
+        Self(kind)
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl From<Kind> for Html {
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn from(kind: Kind) -> Self {
+        Self(ManuallyDrop::new(Some(Rc::new(kind))))
+    }
 }
 
 /// An alias, for compatibility.
@@ -64,19 +128,19 @@ pub struct Children(pub Html);
 impl Children {
     /// The top-level nodes.
     pub fn iter(&self) -> impl Iterator<Item = Html> + '_ {
-        let (single, list) = match &self.0 {
-            Html::Empty => (None, &[][..]),
-            Html::List(l) if l.key.is_none() => (None, &l.children[..]),
-            html => (Some(html.clone()), &[][..]),
+        let (single, list) = match self.0.kind() {
+            Kind::Empty => (None, &[][..]),
+            Kind::List(l) if l.key.is_none() => (None, &l.children[..]),
+            _ => (Some(self.0.clone()), &[][..]),
         };
         single.into_iter().chain(list.iter().cloned())
     }
 
     /// Whether there are no children.
     pub fn is_empty(&self) -> bool {
-        match &self.0 {
-            Html::Empty => true,
-            Html::List(l) => l.children.is_empty(),
+        match self.0.kind() {
+            Kind::Empty => true,
+            Kind::List(l) => l.children.is_empty(),
             _ => false,
         }
     }
@@ -160,6 +224,10 @@ impl VList {
     pub fn len(&self) -> usize {
         self.children.len()
     }
+
+    pub fn key(&self) -> Option<&Key> {
+        self.key.as_ref()
+    }
 }
 
 /// The value of one hole of a template.
@@ -227,15 +295,33 @@ impl From<char> for Key {
 
 impl Html {
     #[doc(hidden)]
-    #[inline(never)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn __text(s: String) -> Self {
-        Html::Text(AttrValue::from(s))
+        Kind::Text(AttrValue::from(s)).into()
     }
 
     #[doc(hidden)]
-    #[inline(never)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn __text_attr(s: AttrValue) -> Self {
+        Kind::Text(s).into()
+    }
+
+    #[doc(hidden)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub fn __text_static(s: &'static str) -> Self {
+        Self::__text_attr(AttrValue::Static(s))
+    }
+
+    /// An existing DOM node.
+    #[allow(non_snake_case)]
+    pub fn VRef(node: web_sys::Node) -> Self {
+        Kind::VRef(node).into()
+    }
+
+    #[doc(hidden)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn __tpl(tpl: &'static Tpl, key: Option<Key>, dyns: Vec<Dyn>) -> Self {
-        Html::Tpl(Rc::new(VTpl { tpl, key, dyns }))
+        Kind::Tpl(shared(VTpl { tpl, key, dyns })).into()
     }
 
     #[doc(hidden)]
@@ -244,77 +330,89 @@ impl Html {
         Self::__tpl(tpl, None, dyns)
     }
 
+    pub(crate) fn kind_mut(&mut self) -> Option<&mut Kind> {
+        #[cfg(target_arch = "wasm32")]
+        return self.0.as_mut().and_then(Rc::get_mut);
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(&mut self.0)
+    }
+
     pub(crate) fn key(&self) -> Option<&Key> {
-        match self {
-            Html::Tpl(t) => t.key.as_ref(),
-            Html::Comp(c) => c.key.as_ref(),
-            Html::List(l) => l.key.as_ref(),
+        match self.kind() {
+            Kind::Tpl(t) => t.key.as_ref(),
+            Kind::Comp(c) => c.key.as_ref(),
+            Kind::List(l) => l.key.as_ref(),
             _ => None,
         }
     }
 
     /// Raw HTML, which is not escaped (so must be trusted).
     pub fn from_html_unchecked(html: AttrValue) -> Self {
-        Html::Raw(html)
+        Kind::Raw(html).into()
     }
 
     /// Whether this renders nothing.
     pub fn is_empty(&self) -> bool {
-        matches!(self, Html::Empty)
+        matches!(self.kind(), Kind::Empty)
     }
 
     /// A keyed fragment, `<key={k}>..</>`.
     #[doc(hidden)]
     #[inline(never)]
     pub fn __keyed(key: Key, html: Html) -> Self {
-        Html::List(Rc::new(VList {
+        Kind::List(shared(VList {
             children: vec![html],
             key: Some(key),
         }))
+        .into()
     }
 
     #[doc(hidden)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn __from_vec(children: Vec<Html>) -> Self {
         if children.is_empty() {
-            Html::Empty
+            Html::default()
         } else {
-            Html::List(Rc::new(VList {
+            Kind::List(shared(VList {
                 children,
                 key: None,
             }))
+            .into()
         }
+    }
+
+    /// What this is.
+    #[inline]
+    pub fn kind(&self) -> &Kind {
+        #[cfg(target_arch = "wasm32")]
+        return match &*self.0 {
+            Some(kind) => kind,
+            None => &Kind::Empty,
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        &self.0
     }
 }
 
 impl Clone for Html {
-    #[inline(never)]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn clone(&self) -> Self {
-        match self {
-            Html::Empty => Html::Empty,
-            Html::Text(t) => Html::Text(t.clone()),
-            Html::Tpl(t) => Html::Tpl(t.clone()),
-            Html::List(l) => Html::List(l.clone()),
-            Html::Comp(c) => Html::Comp(c.clone()),
-            Html::Raw(r) => Html::Raw(r.clone()),
-            Html::VRef(n) => Html::VRef(n.clone()),
-        }
+        Self(self.0.clone())
     }
 }
 
 impl PartialEq for Html {
     fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Html::Empty, Html::Empty) => true,
-            (Html::Text(a), Html::Text(b)) | (Html::Raw(a), Html::Raw(b)) => a == b,
-            (Html::VRef(a), Html::VRef(b)) => a == b,
-            (Html::Tpl(a), Html::Tpl(b)) => {
-                Rc::ptr_eq(a, b)
-                    || (std::ptr::eq(a.tpl, b.tpl) && a.key == b.key && a.dyns == b.dyns)
+        match (self.kind(), other.kind()) {
+            (a, b) if std::ptr::eq(a, b) => true,
+            (Kind::Empty, Kind::Empty) => true,
+            (Kind::Text(a), Kind::Text(b)) | (Kind::Raw(a), Kind::Raw(b)) => a == b,
+            (Kind::VRef(a), Kind::VRef(b)) => a == b,
+            (Kind::Tpl(a), Kind::Tpl(b)) => {
+                std::ptr::eq(a.tpl, b.tpl) && a.key == b.key && a.dyns == b.dyns
             }
-            (Html::List(a), Html::List(b)) => {
-                Rc::ptr_eq(a, b) || (a.key == b.key && a.children == b.children)
-            }
-            (Html::Comp(a), Html::Comp(b)) => {
+            (Kind::List(a), Kind::List(b)) => a.key == b.key && a.children == b.children,
+            (Kind::Comp(a), Kind::Comp(b)) => {
                 Rc::ptr_eq(a, b) || (a.key == b.key && a.same_type(b) && a.props.props_eq(&b.props))
             }
             _ => false,
@@ -343,14 +441,14 @@ impl PartialEq for Dyn {
 
 impl fmt::Debug for Html {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Html::Empty => f.write_str("Empty"),
-            Html::Text(t) => write!(f, "Text({t:?})"),
-            Html::Tpl(t) => write!(f, "Tpl({:?})", t.tpl.html),
-            Html::List(l) => f.debug_list().entries(l.children.iter()).finish(),
-            Html::Comp(_) => f.write_str("Comp"),
-            Html::Raw(r) => write!(f, "Raw({r:?})"),
-            Html::VRef(_) => f.write_str("VRef"),
+        match self.kind() {
+            Kind::Empty => f.write_str("Empty"),
+            Kind::Text(t) => write!(f, "Text({t:?})"),
+            Kind::Tpl(t) => write!(f, "Tpl({:?})", t.tpl.html),
+            Kind::List(l) => f.debug_list().entries(l.children.iter()).finish(),
+            Kind::Comp(_) => f.write_str("Comp"),
+            Kind::Raw(r) => write!(f, "Raw({r:?})"),
+            Kind::VRef(_) => f.write_str("VRef"),
         }
     }
 }
@@ -378,24 +476,6 @@ impl<A: Into<Html>> FromIterator<A> for Html {
 #[inline(never)]
 fn push_html(v: &mut Vec<Html>, h: Html) {
     v.push(h);
-}
-
-/// Adds a component's child (see `html!`).
-#[doc(hidden)]
-#[inline(never)]
-pub fn __children_push(v: &mut Vec<Html>, h: Html) {
-    v.push(h);
-}
-
-/// Adds the items of a `for` among a component's children.
-#[doc(hidden)]
-#[inline(never)]
-pub fn __children_extend(v: &mut Vec<Html>, h: Html) {
-    match h {
-        Html::Empty => {}
-        Html::List(l) if l.key.is_none() => v.extend(l.children.iter().cloned()),
-        h => v.push(h),
-    }
 }
 
 /// Converts the value of `{expr}` in `html!` to [`Html`], accepting anything
@@ -599,13 +679,13 @@ impl VListBuilder {
 
 impl From<Html> for VListBuilder {
     fn from(html: Html) -> Self {
-        match html {
-            Html::List(l) if l.key.is_none() => Self {
+        match html.kind() {
+            Kind::List(l) if l.key.is_none() => Self {
                 children: l.children.clone(),
                 key: None,
             },
-            Html::Empty => Self::new(),
-            html => Self {
+            Kind::Empty => Self::new(),
+            _ => Self {
                 children: vec![html],
                 key: None,
             },
@@ -616,12 +696,13 @@ impl From<Html> for VListBuilder {
 impl From<VListBuilder> for Html {
     fn from(l: VListBuilder) -> Self {
         if l.children.is_empty() && l.key.is_none() {
-            Html::Empty
+            Html::default()
         } else {
-            Html::List(Rc::new(VList {
+            Kind::List(shared(VList {
                 children: l.children,
                 key: l.key,
             }))
+            .into()
         }
     }
 }

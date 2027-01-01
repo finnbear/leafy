@@ -2,11 +2,12 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
-use gloo::history::query::Raw;
 use leafy::prelude::*;
 use leafy::virtual_dom::AttrValue;
 
-use crate::history::{AnyHistory, BrowserHistory, HashHistory, History, Location};
+#[cfg(feature = "hash")]
+use crate::history::HashHistory;
+use crate::history::{AnyHistory, BrowserHistory, History, Location};
 use crate::navigator::Navigator;
 use crate::utils::{base_url, strip_slash_suffix};
 
@@ -93,9 +94,7 @@ fn base_router(props: &RouterProps) -> Html {
         let prefixed = navigator.prefix_basename(&stripped);
 
         if prefixed != location.path() {
-            history
-                .replace_with_query(prefixed, Raw(location.query_str()))
-                .unwrap_or_else(|never| match never {});
+            history.replace(format!("{prefixed}{}", location.query_str()));
         } else {
             // Reaching here is possible if the page loads with the correct path, including the
             // initial basename. In that case, the new basename would be stripped and then
@@ -196,6 +195,7 @@ pub fn browser_router(props: &ConcreteRouterProps) -> Html {
 /// # Warning
 ///
 /// Prefer [`BrowserRouter`] whenever possible and use this as a last resort.
+#[cfg(feature = "hash")]
 #[component(HashRouter)]
 pub fn hash_router(props: &ConcreteRouterProps) -> Html {
     let ConcreteRouterProps { children, basename } = props.clone();

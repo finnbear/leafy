@@ -70,9 +70,12 @@ that depends on yew needs a version for leafy.
 
 ### Behavior
 
-- `Html` is leafy's own enum (`Empty`, `Text`, `Tpl`, `List`, `Comp`, `Raw`,
-  `VRef`); code that matches on yew's `VNode` variants needs adjusting.
+- `Html` is leafy's own, one pointer in wasm: `html.kind()` is an enum (`Empty`, `Text`,
+  `Tpl`, `List`, `Comp`, `Raw`, `VRef`). Code that matches on yew's `VNode`
+  variants needs adjusting, but `Html::VRef(node)` still makes one.
   `virtual_dom::VList` is a builder that converts to and from `Html`.
+- `AttrValue` isn't an enum: it's made by `AttrValue::Static(..)` and
+  `AttrValue::Rc(..)`, but can't be matched on.
 - Child components render depth-first, immediately when their parent is
   patched; yew renders them later from its queue. Anything order-dependent
   across siblings can differ.
@@ -118,6 +121,10 @@ that depends on yew needs a version for leafy.
   `saved` is up to date), the user's last choice (`set(v)`); otherwise
   `saved`. For a controlled `<select>` or `<input>`, which would otherwise
   show the old value until it's saved.
+- The environment variable `LEAFY_OPTIMIZE_SIZE`, at compile time, names the
+  crates (separated by spaces) whose function components are compiled for size,
+  for a crate that is otherwise compiled for speed. They need
+  `#![feature(optimize_attribute)]`.
 
 ### Removals
 
@@ -136,6 +143,11 @@ that depends on yew needs a version for leafy.
   at runtime; the route chosen is the same.
 - `Routable::routes()` returns `Self::Routes`, an iterator (no allocation;
   an impl wrapping other `Routable`s can chain theirs), not a `Vec`.
+- Its features `hash` (`HashRouter`), `query` (queries from and to Rust types)
+  and `state` (a state with a history's entry) are on by default. An app that
+  uses none of them is some KB smaller with `default-features = false`.
+- `MemoryHistory`'s `go`, `back` and `forward` call its listeners, and its
+  entries can have a `?query` and a `#hash`.
 
 ## ⚙️ How it works
 

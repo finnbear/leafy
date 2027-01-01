@@ -1,17 +1,29 @@
 use std::cell::RefCell;
 use std::fmt;
+use std::mem::ManuallyDrop;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use web_sys::Node;
 
 /// A reference to a DOM node rendered with `ref={node_ref}`.
 #[derive(Default)]
-pub struct NodeRef(Rc<RefCell<Option<Node>>>);
+pub struct NodeRef(ManuallyDrop<Rc<RefCell<Option<Node>>>>);
 
+// Out of line, as they're cloned into and dropped with many closures.
 impl Clone for NodeRef {
     #[inline(never)]
     fn clone(&self) -> Self {
         Self(self.0.clone())
+    }
+}
+
+impl Drop for NodeRef {
+    #[inline]
+    fn drop(&mut self) {
+        #[inline(never)]
+        fn dec(_: Rc<RefCell<Option<Node>>>) {}
+        // SAFETY: dropped once, here.
+        dec(unsafe { ManuallyDrop::take(&mut self.0) })
     }
 }
 

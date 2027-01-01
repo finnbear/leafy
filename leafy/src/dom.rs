@@ -21,7 +21,7 @@
 //! |           | mounted in SVG (its elements are SVG's too, e.g. `<a>`)         |
 
 use crate::component::CompState;
-use crate::vdom::{Dyn, Html, VList, VTpl};
+use crate::vdom::{Dyn, Html, Kind, VList, VTpl};
 use crate::{AttrValue, NodeRef};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -649,22 +649,22 @@ fn clear_ref(r: &NodeRef, el: &Node) {
 }
 
 pub(crate) fn mount(html: &Html, pos: Pos<'_>, owner: Option<&Rc<CompState>>) -> M {
-    match html {
-        Html::Empty => M::Empty,
-        Html::Text(s) => {
+    match html.kind() {
+        Kind::Empty => M::Empty,
+        Kind::Text(s) => {
             let n = DOCUMENT.with(|d| d.create_text(s));
             insert(pos, &n);
             M::Text(n)
         }
-        Html::Tpl(t) => M::Tpl(Box::new(mount_tpl(t, pos, owner))),
-        Html::List(l) => {
+        Kind::Tpl(t) => M::Tpl(Box::new(mount_tpl(t, pos, owner))),
+        Kind::List(l) => {
             let parent = pos.parent();
             let pos = Pos::unstable(&parent, pos.before);
             M::List(l.children.iter().map(|c| mount(c, pos, owner)).collect())
         }
-        Html::Comp(c) => M::Comp(CompState::mount(c, pos, owner)),
-        Html::Raw(html) => M::Raw(mount_raw(html, pos)),
-        Html::VRef(node) => {
+        Kind::Comp(c) => M::Comp(CompState::mount(c, pos, owner)),
+        Kind::Raw(html) => M::Raw(mount_raw(html, pos)),
+        Kind::VRef(node) => {
             let node: &Node = node.unchecked_ref();
             insert(pos, node);
             vref_mounts(node, true);
@@ -841,29 +841,29 @@ pub(crate) fn patch(
     pos: Pos<'_>,
     owner: Option<&Rc<CompState>>,
 ) {
-    match (old, new, &mut *m) {
-        (Html::Empty, Html::Empty, _) => return,
-        (Html::Text(a), Html::Text(b), M::Text(n)) => {
+    match (old.kind(), new.kind(), &mut *m) {
+        (Kind::Empty, Kind::Empty, _) => return,
+        (Kind::Text(a), Kind::Text(b), M::Text(n)) => {
             if a != b {
                 n.set_data(b);
             }
             return;
         }
-        (Html::Raw(a), Html::Raw(b), M::Raw(_)) if a == b => return,
-        (Html::VRef(a), Html::VRef(b), M::VRef(_)) if a == b => return,
-        (Html::Tpl(a), Html::Tpl(b), M::Tpl(t)) if std::ptr::eq(a.tpl, b.tpl) && a.key == b.key => {
-            if !Rc::ptr_eq(a, b) {
+        (Kind::Raw(a), Kind::Raw(b), M::Raw(_)) if a == b => return,
+        (Kind::VRef(a), Kind::VRef(b), M::VRef(_)) if a == b => return,
+        (Kind::Tpl(a), Kind::Tpl(b), M::Tpl(t)) if std::ptr::eq(a.tpl, b.tpl) && a.key == b.key => {
+            if !std::ptr::eq(a, b) {
                 patch_tpl(a, b, t, owner);
             }
             return;
         }
-        (Html::List(a), Html::List(b), M::List(ms)) if a.key == b.key => {
-            if !Rc::ptr_eq(a, b) {
+        (Kind::List(a), Kind::List(b), M::List(ms)) if a.key == b.key => {
+            if !std::ptr::eq(a, b) {
                 patch_list(a, b, ms, pos, owner);
             }
             return;
         }
-        (Html::Comp(a), Html::Comp(b), M::Comp(c)) if a.key == b.key && a.same_type(b) => {
+        (Kind::Comp(a), Kind::Comp(b), M::Comp(c)) if a.key == b.key && a.same_type(b) => {
             if !Rc::ptr_eq(a, b) {
                 c.update(b);
             }

@@ -80,7 +80,7 @@ pub use renderer::{AppHandle, Renderer, set_custom_panic_hook};
 #[cfg(not(target_arch = "wasm32"))]
 pub use ssr::ServerRenderer;
 pub use struct_component::{Component, Context, Scope, SendAsMessage};
-pub use vdom::{Children, Html, IntoPropValue, Key, NodeSeq, VNode};
+pub use vdom::{Children, Html, IntoPropValue, Key, Kind, NodeSeq, VNode};
 
 #[doc(hidden)]
 pub use wasm_bindgen;
@@ -106,7 +106,7 @@ pub mod events {
 /// Paths as in yew's `yew::virtual_dom` module.
 pub mod virtual_dom {
     pub use crate::VChild;
-    pub use crate::vdom::{Html as VNode, Key, VListBuilder as VList};
+    pub use crate::vdom::{Html as VNode, Key, Kind, VListBuilder as VList};
     pub use crate::{AttrValue, Classes};
 }
 
@@ -214,14 +214,17 @@ impl<E, F: Fn(E) + 'static> IntoEventCallback<E> for F {
 // ----------------------------------------------- `html!` expansion helpers
 
 #[doc(hidden)]
-pub use component::{__comp, __comp_b, Build as __Build, CompState as __CompState};
+pub use component::{
+    __comp, __comp_begin, __comp_end, __comp_keyed, __props, Build as __Build,
+    CompState as __CompState,
+};
 #[doc(hidden)]
 pub use props::{IsSet as __IsSet, Set as __Set};
 #[doc(hidden)]
 #[cfg(not(target_arch = "wasm32"))]
 pub use vdom::SsrHole as __SsrHole;
 #[doc(hidden)]
-pub use vdom::{__children_extend, __children_push, Dyn as __Dyn, Tpl as __Tpl};
+pub use vdom::{Dyn as __Dyn, Tpl as __Tpl};
 
 thread_local! {
     /// Holes of the templates being built, innermost last. (A stack shared
@@ -257,7 +260,7 @@ pub fn __begin() -> __Frame {
 }
 
 /// Takes the holes of a template.
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn end_frame(f: __Frame) -> Vec<vdom::Dyn> {
     let base = f.0;
     std::mem::forget(f);
@@ -275,6 +278,28 @@ fn push_hole(d: vdom::Dyn) {
 #[inline(never)]
 pub fn __end(tpl: &'static vdom::Tpl, f: __Frame) -> Html {
     Html::__tpl(tpl, None, end_frame(f))
+}
+
+/// The items of a `for` among a component's children.
+#[doc(hidden)]
+#[inline(never)]
+pub fn __child_items(items: Html) {
+    match items.kind() {
+        Kind::Empty => {}
+        Kind::List(l) if l.key().is_none() => l.iter().cloned().for_each(__child_html),
+        _ => __child_html(items),
+    }
+}
+
+/// A component's children: as in yew, a list with an item per child.
+#[doc(hidden)]
+#[inline(never)]
+pub fn __end_children(f: __Frame) -> Html {
+    let children = end_frame(f).into_iter().filter_map(|child| match child {
+        vdom::Dyn::Child(html) => Some(html),
+        _ => None,
+    });
+    Html::__from_vec(children.collect())
 }
 
 #[doc(hidden)]
@@ -333,9 +358,21 @@ pub fn __child<IN>(v: NodeSeq<IN>) {
 }
 
 #[doc(hidden)]
-#[inline(never)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn __child_html(v: Html) {
     push_hole(vdom::Dyn::Child(v))
+}
+
+/// A child hole that is text (a call, rather than one to make its [`Html`]
+/// and one to push it).
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn push_string(s: String) {
+    __child_html(Html::__text(s))
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn push_text(s: AttrValue) {
+    __child_html(Html::__text_attr(s))
 }
 
 #[doc(hidden)]
@@ -405,7 +442,7 @@ impl<T> __SpecAny for &__W<T> {
 impl __TString {
     #[inline(always)]
     pub fn __push(self, w: __W<String>) {
-        __child_html(Html::__text(w.0))
+        push_string(w.0)
     }
     #[inline(always)]
     pub fn __to_html(self, w: __W<String>) -> Html {
@@ -416,11 +453,11 @@ impl __TString {
 impl __TAttr {
     #[inline(always)]
     pub fn __push(self, w: __W<AttrValue>) {
-        __child_html(Html::Text(w.0))
+        push_text(w.0)
     }
     #[inline(always)]
     pub fn __to_html(self, w: __W<AttrValue>) -> Html {
-        Html::Text(w.0)
+        Html::__text_attr(w.0)
     }
 }
 
@@ -444,15 +481,6 @@ impl __TAny {
     pub fn __to_html<T: Into<NodeSeq<IN>>, IN>(self, w: __W<T>) -> Html {
         __html(w.0.into())
     }
-}
-
-/// A required property was unset (impossible through the builder's typed
-/// setters).
-#[doc(hidden)]
-#[cold]
-#[inline(never)]
-pub fn __missing_prop() -> ! {
-    panic!("missing required property")
 }
 
 #[doc(hidden)]
