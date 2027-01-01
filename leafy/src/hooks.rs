@@ -742,7 +742,8 @@ mod tests {
     /// Renders a component whose next render's hooks, `second`, find the
     /// slots of its first's.
     fn renders(first: fn(), second: fn()) -> bool {
-        thread_local!(static HOOKS: Cell<(fn(), fn())> = const { Cell::new((|| (), || ())) });
+        type Hooks = (fn(), fn());
+        thread_local!(static HOOKS: Cell<Hooks> = const { Cell::new((|| (), || ())) });
         struct Component;
         impl BaseComponent for Component {
             type Properties = ();

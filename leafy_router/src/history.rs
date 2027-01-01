@@ -230,12 +230,11 @@ fn assert_absolute(path: &str) {
 fn new_id() -> u32 {
     use std::cell::Cell;
     thread_local! {
-        static NEXT: Cell<u32> = Cell::new(
-            #[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
-            { (js_sys::Math::random() * f64::from(u32::MAX)) as u32 },
-            #[cfg(not(all(target_arch = "wasm32", not(target_os = "wasi"))))]
-            0,
-        );
+        #[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
+        static NEXT: Cell<u32> =
+            Cell::new((js_sys::Math::random() * f64::from(u32::MAX)) as u32);
+        #[cfg(not(all(target_arch = "wasm32", not(target_os = "wasi"))))]
+        static NEXT: Cell<u32> = const { Cell::new(0) };
     }
     NEXT.with(|next| next.replace(next.get().wrapping_add(1)))
 }
@@ -253,6 +252,7 @@ impl fmt::Debug for HistoryListener {
 }
 
 #[derive(Clone, Default)]
+#[allow(clippy::type_complexity)]
 struct Listeners(Rc<RefCell<Vec<Weak<dyn Fn()>>>>);
 
 impl Listeners {
