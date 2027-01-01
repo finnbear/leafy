@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
 <title id="t">Build time and size with 1 to 100 components: leafy and yew</title>
-<desc id="d">leafy, optimized for speed, 1 components: 23,943 bytes, built in 1.02 s; leafy, optimized for speed, 10 components: 31,764 bytes, built in 1.16 s; leafy, optimized for speed, 20 components: 35,473 bytes, built in 1.5 s; leafy, optimized for speed, 30 components: 37,841 bytes, built in 1.6 s; leafy, optimized for speed, 40 components: 39,453 bytes, built in 2.08 s; leafy, optimized for speed, 50 components: 41,966 bytes, built in 1.88 s; leafy, optimized for speed, 60 components: 44,286 bytes, built in 2.08 s; leafy, optimized for speed, 70 components: 45,845 bytes, built in 2.16 s; leafy, optimized for speed, 80 components: 47,599 bytes, built in 2.44 s; leafy, optimized for speed, 90 components: 49,687 bytes, built in 2.84 s; leafy, optimized for speed, 100 components: 50,608 bytes, built in 2.66 s; leafy, optimized for size, 1 components: 20,331 bytes, built in 1.89 s; leafy, optimized for size, 10 components: 26,359 bytes, built in 2.03 s; leafy, optimized for size, 20 components: 29,202 bytes, built in 2.55 s; leafy, optimized for size, 30 components: 31,035 bytes, built in 2.66 s; leafy, optimized for size, 40 components: 32,014 bytes, built in 2.51 s; leafy, optimized for size, 50 components: 33,662 bytes, built in 2.7 s; leafy, optimized for size, 60 components: 35,360 bytes, built in 3.18 s; leafy, optimized for size, 70 components: 36,523 bytes, built in 3.01 s; leafy, optimized for size, 80 components: 37,762 bytes, built in 3.42 s; leafy, optimized for size, 90 components: 39,324 bytes, built in 3.69 s; leafy, optimized for size, 100 components: 40,071 bytes, built in 3.63 s; yew, optimized for speed, 1 components: 69,793 bytes, built in 1.42 s; yew, optimized for speed, 10 components: 89,149 bytes, built in 2.11 s; yew, optimized for speed, 20 components: 107,149 bytes, built in 3.81 s; yew, optimized for speed, 30 components: 120,649 bytes, built in 5.2 s; yew, optimized for speed, 40 components: 126,979 bytes, built in 5.85 s; yew, optimized for speed, 50 components: 140,508 bytes, built in 7.61 s; yew, optimized for speed, 60 components: 152,229 bytes, built in 8.9 s; yew, optimized for speed, 70 components: 159,429 bytes, built in 9.78 s; yew, optimized for speed, 80 components: 168,495 bytes, built in 11.16 s; yew, optimized for speed, 90 components: 179,622 bytes, built in 12.9 s; yew, optimized for speed, 100 components: 184,235 bytes, built in 13.67 s; yew, optimized for size, 1 components: 45,606 bytes, built in 2.7 s; yew, optimized for size, 10 components: 58,649 bytes, built in 3.19 s; yew, optimized for size, 20 components: 67,164 bytes, built in 4.52 s; yew, optimized for size, 30 components: 73,795 bytes, built in 5.76 s; yew, optimized for size, 40 components: 76,904 bytes, built in 6.25 s; yew, optimized for size, 50 components: 82,939 bytes, built in 7.41 s; yew, optimized for size, 60 components: 89,357 bytes, built in 8.64 s; yew, optimized for size, 70 components: 92,600 bytes, built in 9.39 s; yew, optimized for size, 80 components: 97,804 bytes, built in 10.69 s; yew, optimized for size, 90 components: 103,461 bytes, built in 11.72 s; yew, optimized for size, 100 components: 105,995 bytes, built in 12.57 s</desc>
+<desc id="d">leafy, optimized for speed, 1 components: 25,301 bytes, built in 1.19 s; leafy, optimized for speed, 10 components: 31,833 bytes, built in 1.35 s; leafy, optimized for speed, 20 components: 35,107 bytes, built in 1.58 s; leafy, optimized for speed, 30 components: 37,097 bytes, built in 1.79 s; leafy, optimized for speed, 40 components: 38,484 bytes, built in 2 s; leafy, optimized for speed, 50 components: 40,749 bytes, built in 2.03 s; leafy, optimized for speed, 60 components: 42,893 bytes, built in 2.45 s; leafy, optimized for speed, 70 components: 44,233 bytes, built in 2.52 s; leafy, optimized for speed, 80 components: 45,874 bytes, built in 3.01 s; leafy, optimized for speed, 90 components: 47,796 bytes, built in 2.91 s; leafy, optimized for speed, 100 components: 48,727 bytes, built in 3.12 s; leafy, optimized for size, 1 components: 21,101 bytes, built in 2.31 s; leafy, optimized for size, 10 components: 26,183 bytes, built in 2.48 s; leafy, optimized for size, 20 components: 28,598 bytes, built in 2.76 s; leafy, optimized for size, 30 components: 30,294 bytes, built in 2.92 s; leafy, optimized for size, 40 components: 31,301 bytes, built in 2.96 s; leafy, optimized for size, 50 components: 32,682 bytes, built in 3.82 s; leafy, optimized for size, 60 components: 34,285 bytes, built in 3.45 s; leafy, optimized for size, 70 components: 35,386 bytes, built in 3.83 s; leafy, optimized for size, 80 components: 36,599 bytes, built in 4.11 s; leafy, optimized for size, 90 components: 38,033 bytes, built in 4.3 s; leafy, optimized for size, 100 components: 38,632 bytes, built in 4.54 s; yew, optimized for speed, 1 components: 69,812 bytes, built in 1.78 s; yew, optimized for speed, 10 components: 89,144 bytes, built in 3.08 s; yew, optimized for speed, 20 components: 107,233 bytes, built in 4.76 s; yew, optimized for speed, 30 components: 120,467 bytes, built in 6.63 s; yew, optimized for speed, 40 components: 127,123 bytes, built in 7.37 s; yew, optimized for speed, 50 components: 140,564 bytes, built in 9.66 s; yew, optimized for speed, 60 components: 152,186 bytes, built in 11.85 s; yew, optimized for speed, 70 components: 159,391 bytes, built in 13.03 s; yew, optimized for speed, 80 components: 168,405 bytes, built in 15.38 s; yew, optimized for speed, 90 components: 179,585 bytes, built in 16.54 s; yew, optimized for speed, 100 components: 184,286 bytes, built in 17.37 s; yew, optimized for size, 1 components: 45,585 bytes, built in 3.13 s; yew, optimized for size, 10 components: 58,737 bytes, built in 4.27 s; yew, optimized for size, 20 components: 67,176 bytes, built in 5.78 s; yew, optimized for size, 30 components: 73,743 bytes, built in 7.16 s; yew, optimized for size, 40 components: 76,945 bytes, built in 8.53 s; yew, optimized for size, 50 components: 82,911 bytes, built in 9.6 s; yew, optimized for size, 60 components: 89,136 bytes, built in 11.55 s; yew, optimized for size, 70 components: 92,439 bytes, built in 13.63 s; yew, optimized for size, 80 components: 97,682 bytes, built in 14.2 s; yew, optimized for size, 90 components: 103,498 bytes, built in 16.31 s; yew, optimized for size, 100 components: 105,874 bytes, built in 17.16 s</desc>
 <style>
   .surface { fill: #fcfcfb; }
   .ink { fill: #0b0b0b; }
@@ -68,106 +68,106 @@
 <line class="axis" x1="76" y1="140" x2="76" y2="496"/>
 <text class="ink2" x="468" y="540" font-size="12" text-anchor="middle">Compressed wasm size (brotli; log scale)</text>
 <text class="ink2" transform="translate(20 318) rotate(-90)" font-size="12" text-anchor="middle">Build time (log scale)</text>
-<polyline class="line line-leafy" points="217.5,429.3 303.1,418.8 336.5,398.2 356.1,393.0 368.7,371.7 387.4,379.8 403.7,371.8 414.1,368.6 425.5,358.5 438.5,346.3 444.1,351.8"/>
-<polyline class="line line-leafy" points="168.0,379.4 246.6,373.5 277.6,355.1 296.1,351.6 305.5,356.3 320.7,350.5 335.6,337.1 345.3,341.7 355.4,331.3 367.7,325.0 373.4,326.4"/>
-<polyline class="line line-yew" points="541.4,402.6 615.4,370.5 671.1,322.5 707.0,297.3 722.5,287.6 753.1,266.2 777.4,253.6 791.4,245.8 808.1,235.2 827.5,223.4 835.1,218.7"/>
-<polyline class="line line-yew" points="412.6,350.4 488.7,336.8 529.7,308.6 558.2,288.9 570.7,282.3 593.6,268.4 616.1,256.0 626.9,249.2 643.5,238.6 660.5,231.2 667.8,225.5"/>
-<g class="dot"><title>leafy, optimized for speed, 1 component: 23,943 B, built in 1.02 s (runs: 1.93 s, 1.02 s, 0.88 s)</title>
-<circle class="hit" cx="217.5" cy="429.3" r="10"/><circle class="leafy ring mark" cx="217.5" cy="429.3" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 10 components: 31,764 B, built in 1.16 s (runs: 1.26 s, 1.16 s, 1.02 s)</title>
-<circle class="hit" cx="303.1" cy="418.8" r="10"/><circle class="leafy ring mark" cx="303.1" cy="418.8" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 20 components: 35,473 B, built in 1.5 s (runs: 1.48 s, 1.5 s, 1.65 s)</title>
-<circle class="hit" cx="336.5" cy="398.2" r="10"/><circle class="leafy ring mark" cx="336.5" cy="398.2" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 30 components: 37,841 B, built in 1.6 s (runs: 2.82 s, 1.6 s, 1.44 s)</title>
-<circle class="hit" cx="356.1" cy="393" r="10"/><circle class="leafy ring mark" cx="356.1" cy="393" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 40 components: 39,453 B, built in 2.08 s (runs: 1.74 s, 2.08 s, 2.09 s)</title>
-<circle class="hit" cx="368.7" cy="371.7" r="10"/><circle class="leafy ring mark" cx="368.7" cy="371.7" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 50 components: 41,966 B, built in 1.88 s (runs: 3.08 s, 1.88 s, 1.8 s)</title>
-<circle class="hit" cx="387.4" cy="379.8" r="10"/><circle class="leafy ring mark" cx="387.4" cy="379.8" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 60 components: 44,286 B, built in 2.08 s (runs: 1.91 s, 2.08 s, 2.3 s)</title>
-<circle class="hit" cx="403.7" cy="371.8" r="10"/><circle class="leafy ring mark" cx="403.7" cy="371.8" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 70 components: 45,845 B, built in 2.16 s (runs: 2 s, 2.16 s, 2.38 s)</title>
-<circle class="hit" cx="414.1" cy="368.6" r="10"/><circle class="leafy ring mark" cx="414.1" cy="368.6" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 80 components: 47,599 B, built in 2.44 s (runs: 2.44 s, 2.34 s, 2.57 s)</title>
-<circle class="hit" cx="425.5" cy="358.5" r="10"/><circle class="leafy ring mark" cx="425.5" cy="358.5" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 90 components: 49,687 B, built in 2.84 s (runs: 2.52 s, 3.08 s, 2.84 s)</title>
-<circle class="hit" cx="438.5" cy="346.3" r="10"/><circle class="leafy ring mark" cx="438.5" cy="346.3" r="5"/></g>
-<g class="dot"><title>leafy, optimized for speed, 100 components: 50,608 B, built in 2.66 s (runs: 2.9 s, 2.63 s, 2.66 s)</title>
-<circle class="hit" cx="444.1" cy="351.8" r="10"/><circle class="leafy ring mark" cx="444.1" cy="351.8" r="5"/></g>
-<text class="muted" x="208.5" y="445.3" font-size="11" text-anchor="end">1</text>
-<text class="muted" x="453.1" y="344.8" font-size="11">100</text>
-<g class="dot"><title>leafy, optimized for size, 1 component: 20,331 B, built in 1.89 s (runs: 1.89 s, 2.15 s, 1.6 s)</title>
-<circle class="hit" cx="168" cy="379.4" r="10"/><rect class="leafy ring mark" x="164" y="375.4" width="8" height="8" transform="rotate(45 168 379.4)"/></g>
-<g class="dot"><title>leafy, optimized for size, 10 components: 26,359 B, built in 2.03 s (runs: 3.09 s, 2.03 s, 2.03 s)</title>
-<circle class="hit" cx="246.6" cy="373.5" r="10"/><rect class="leafy ring mark" x="242.6" y="369.5" width="8" height="8" transform="rotate(45 246.6 373.5)"/></g>
-<g class="dot"><title>leafy, optimized for size, 20 components: 29,202 B, built in 2.55 s (runs: 3.34 s, 2.33 s, 2.55 s)</title>
-<circle class="hit" cx="277.6" cy="355.1" r="10"/><rect class="leafy ring mark" x="273.6" y="351.1" width="8" height="8" transform="rotate(45 277.6 355.1)"/></g>
-<g class="dot"><title>leafy, optimized for size, 30 components: 31,035 B, built in 2.66 s (runs: 2.59 s, 2.91 s, 2.66 s)</title>
-<circle class="hit" cx="296.1" cy="351.6" r="10"/><rect class="leafy ring mark" x="292.1" y="347.6" width="8" height="8" transform="rotate(45 296.1 351.6)"/></g>
-<g class="dot"><title>leafy, optimized for size, 40 components: 32,014 B, built in 2.51 s (runs: 2.51 s, 2.4 s, 2.85 s)</title>
-<circle class="hit" cx="305.5" cy="356.3" r="10"/><rect class="leafy ring mark" x="301.5" y="352.3" width="8" height="8" transform="rotate(45 305.5 356.3)"/></g>
-<g class="dot"><title>leafy, optimized for size, 50 components: 33,662 B, built in 2.7 s (runs: 2.6 s, 2.7 s, 2.84 s)</title>
-<circle class="hit" cx="320.7" cy="350.5" r="10"/><rect class="leafy ring mark" x="316.7" y="346.5" width="8" height="8" transform="rotate(45 320.7 350.5)"/></g>
-<g class="dot"><title>leafy, optimized for size, 60 components: 35,360 B, built in 3.18 s (runs: 3.84 s, 3.18 s, 2.96 s)</title>
-<circle class="hit" cx="335.6" cy="337.1" r="10"/><rect class="leafy ring mark" x="331.6" y="333.1" width="8" height="8" transform="rotate(45 335.6 337.1)"/></g>
-<g class="dot"><title>leafy, optimized for size, 70 components: 36,523 B, built in 3.01 s (runs: 3.14 s, 3.01 s, 2.93 s)</title>
-<circle class="hit" cx="345.3" cy="341.7" r="10"/><rect class="leafy ring mark" x="341.3" y="337.7" width="8" height="8" transform="rotate(45 345.3 341.7)"/></g>
-<g class="dot"><title>leafy, optimized for size, 80 components: 37,762 B, built in 3.42 s (runs: 3.42 s, 3.55 s, 3.27 s)</title>
-<circle class="hit" cx="355.4" cy="331.3" r="10"/><rect class="leafy ring mark" x="351.4" y="327.3" width="8" height="8" transform="rotate(45 355.4 331.3)"/></g>
-<g class="dot"><title>leafy, optimized for size, 90 components: 39,324 B, built in 3.69 s (runs: 3.69 s, 4.04 s, 3.67 s)</title>
-<circle class="hit" cx="367.7" cy="325" r="10"/><rect class="leafy ring mark" x="363.7" y="321" width="8" height="8" transform="rotate(45 367.7 325)"/></g>
-<g class="dot"><title>leafy, optimized for size, 100 components: 40,071 B, built in 3.63 s (runs: 3.62 s, 3.63 s, 3.8 s)</title>
-<circle class="hit" cx="373.4" cy="326.4" r="10"/><rect class="leafy ring mark" x="369.4" y="322.4" width="8" height="8" transform="rotate(45 373.4 326.4)"/></g>
-<text class="muted" x="159.0" y="395.4" font-size="11" text-anchor="end">1</text>
-<text class="muted" x="382.4" y="319.4" font-size="11">100</text>
-<g class="dot"><title>yew, optimized for speed, 1 component: 69,793 B, built in 1.42 s (runs: 1.65 s, 1.42 s, 1.36 s)</title>
-<circle class="hit" cx="541.4" cy="402.6" r="10"/><circle class="yew ring mark" cx="541.4" cy="402.6" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 10 components: 89,149 B, built in 2.11 s (runs: 2 s, 2.11 s, 2.71 s)</title>
-<circle class="hit" cx="615.4" cy="370.5" r="10"/><circle class="yew ring mark" cx="615.4" cy="370.5" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 20 components: 107,149 B, built in 3.81 s (runs: 3.66 s, 3.91 s, 3.81 s)</title>
-<circle class="hit" cx="671.1" cy="322.5" r="10"/><circle class="yew ring mark" cx="671.1" cy="322.5" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 30 components: 120,649 B, built in 5.2 s (runs: 5.25 s, 5.2 s, 5.14 s)</title>
-<circle class="hit" cx="707" cy="297.3" r="10"/><circle class="yew ring mark" cx="707" cy="297.3" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 40 components: 126,979 B, built in 5.85 s (runs: 5.85 s, 5.92 s, 5.67 s)</title>
-<circle class="hit" cx="722.5" cy="287.6" r="10"/><circle class="yew ring mark" cx="722.5" cy="287.6" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 50 components: 140,508 B, built in 7.61 s (runs: 7.61 s, 7.58 s, 7.88 s)</title>
-<circle class="hit" cx="753.1" cy="266.2" r="10"/><circle class="yew ring mark" cx="753.1" cy="266.2" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 60 components: 152,229 B, built in 8.9 s (runs: 8.9 s, 8.88 s, 9.06 s)</title>
-<circle class="hit" cx="777.4" cy="253.6" r="10"/><circle class="yew ring mark" cx="777.4" cy="253.6" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 70 components: 159,429 B, built in 9.78 s (runs: 9.78 s, 9.78 s, 10.01 s)</title>
-<circle class="hit" cx="791.4" cy="245.8" r="10"/><circle class="yew ring mark" cx="791.4" cy="245.8" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 80 components: 168,495 B, built in 11.16 s (runs: 11.16 s, 11.71 s, 11.04 s)</title>
-<circle class="hit" cx="808.1" cy="235.2" r="10"/><circle class="yew ring mark" cx="808.1" cy="235.2" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 90 components: 179,622 B, built in 12.9 s (runs: 12.27 s, 12.9 s, 12.94 s)</title>
-<circle class="hit" cx="827.5" cy="223.4" r="10"/><circle class="yew ring mark" cx="827.5" cy="223.4" r="5"/></g>
-<g class="dot"><title>yew, optimized for speed, 100 components: 184,235 B, built in 13.67 s (runs: 13.67 s, 13.67 s, 13.66 s)</title>
-<circle class="hit" cx="835.1" cy="218.7" r="10"/><circle class="yew ring mark" cx="835.1" cy="218.7" r="5"/></g>
-<text class="muted" x="532.4" y="418.6" font-size="11" text-anchor="end">1</text>
-<text class="muted" x="844.1" y="211.7" font-size="11">100</text>
-<g class="dot"><title>yew, optimized for size, 1 component: 45,606 B, built in 2.7 s (runs: 2.7 s, 2.56 s, 2.84 s)</title>
-<circle class="hit" cx="412.6" cy="350.4" r="10"/><rect class="yew ring mark" x="408.6" y="346.4" width="8" height="8" transform="rotate(45 412.6 350.4)"/></g>
-<g class="dot"><title>yew, optimized for size, 10 components: 58,649 B, built in 3.19 s (runs: 3.19 s, 3.17 s, 3.29 s)</title>
-<circle class="hit" cx="488.7" cy="336.8" r="10"/><rect class="yew ring mark" x="484.7" y="332.8" width="8" height="8" transform="rotate(45 488.7 336.8)"/></g>
-<g class="dot"><title>yew, optimized for size, 20 components: 67,164 B, built in 4.52 s (runs: 4.28 s, 4.52 s, 4.82 s)</title>
-<circle class="hit" cx="529.7" cy="308.6" r="10"/><rect class="yew ring mark" x="525.7" y="304.6" width="8" height="8" transform="rotate(45 529.7 308.6)"/></g>
-<g class="dot"><title>yew, optimized for size, 30 components: 73,795 B, built in 5.76 s (runs: 5.77 s, 5.56 s, 5.76 s)</title>
-<circle class="hit" cx="558.2" cy="288.9" r="10"/><rect class="yew ring mark" x="554.2" y="284.9" width="8" height="8" transform="rotate(45 558.2 288.9)"/></g>
-<g class="dot"><title>yew, optimized for size, 40 components: 76,904 B, built in 6.25 s (runs: 6.56 s, 6.25 s, 6.25 s)</title>
-<circle class="hit" cx="570.7" cy="282.3" r="10"/><rect class="yew ring mark" x="566.7" y="278.3" width="8" height="8" transform="rotate(45 570.7 282.3)"/></g>
-<g class="dot"><title>yew, optimized for size, 50 components: 82,939 B, built in 7.41 s (runs: 7.41 s, 7.55 s, 7.1 s)</title>
-<circle class="hit" cx="593.6" cy="268.4" r="10"/><rect class="yew ring mark" x="589.6" y="264.4" width="8" height="8" transform="rotate(45 593.6 268.4)"/></g>
-<g class="dot"><title>yew, optimized for size, 60 components: 89,357 B, built in 8.64 s (runs: 8.64 s, 8.26 s, 8.81 s)</title>
-<circle class="hit" cx="616.1" cy="256" r="10"/><rect class="yew ring mark" x="612.1" y="252" width="8" height="8" transform="rotate(45 616.1 256)"/></g>
-<g class="dot"><title>yew, optimized for size, 70 components: 92,600 B, built in 9.39 s (runs: 9.39 s, 9.34 s, 9.46 s)</title>
-<circle class="hit" cx="626.9" cy="249.2" r="10"/><rect class="yew ring mark" x="622.9" y="245.2" width="8" height="8" transform="rotate(45 626.9 249.2)"/></g>
-<g class="dot"><title>yew, optimized for size, 80 components: 97,804 B, built in 10.69 s (runs: 10.69 s, 10.62 s, 10.85 s)</title>
-<circle class="hit" cx="643.5" cy="238.6" r="10"/><rect class="yew ring mark" x="639.5" y="234.6" width="8" height="8" transform="rotate(45 643.5 238.6)"/></g>
-<g class="dot"><title>yew, optimized for size, 90 components: 103,461 B, built in 11.72 s (runs: 12.13 s, 11.53 s, 11.72 s)</title>
-<circle class="hit" cx="660.5" cy="231.2" r="10"/><rect class="yew ring mark" x="656.5" y="227.2" width="8" height="8" transform="rotate(45 660.5 231.2)"/></g>
-<g class="dot"><title>yew, optimized for size, 100 components: 105,995 B, built in 12.57 s (runs: 12.7 s, 12.57 s, 12.32 s)</title>
-<circle class="hit" cx="667.8" cy="225.5" r="10"/><rect class="yew ring mark" x="663.8" y="221.5" width="8" height="8" transform="rotate(45 667.8 225.5)"/></g>
-<text class="muted" x="403.6" y="366.4" font-size="11" text-anchor="end">1</text>
-<text class="muted" x="676.8" y="218.5" font-size="11">100</text>
-<text class="ink" x="88" y="484" font-size="15" font-weight="600">With 1 component: 2.6× smaller, 1.4× faster to build</text>
-<text class="ink" x="848" y="164" font-size="15" font-weight="600" text-anchor="end">With 100 components: 3.1× smaller, 4.2× faster to build</text>
+<polyline class="line line-leafy" points="234.2,417.1 303.7,406.7 333.4,394.2 350.1,384.0 361.2,374.7 378.5,373.7 394.0,358.4 403.3,356.0 414.3,341.7 426.8,344.2 432.6,338.8"/>
+<polyline class="line line-leafy" points="179.3,363.2 244.6,357.2 271.3,348.6 288.7,344.0 298.6,342.8 311.7,322.3 326.2,330.5 335.8,322.1 346.0,316.3 357.6,312.6 362.3,308.2"/>
+<polyline class="line line-yew" points="541.4,384.3 615.4,339.7 671.3,304.3 706.6,277.5 722.8,268.9 753.3,246.9 777.3,230.3 791.3,222.5 808.0,209.1 827.4,203.2 835.2,199.2"/>
+<polyline class="line line-yew" points="412.4,338.5 489.2,313.3 529.8,288.6 558.0,271.2 570.9,257.0 593.5,247.4 615.4,232.4 626.4,218.9 643.1,215.6 660.6,204.3 667.5,200.2"/>
+<g class="dot"><title>leafy, optimized for speed, 1 component: 25,301 B, built in 1.19 s (runs: 1.2 s, 1.17 s, 1.19 s)</title>
+<circle class="hit" cx="234.2" cy="417.1" r="10"/><circle class="leafy ring mark" cx="234.2" cy="417.1" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 10 components: 31,833 B, built in 1.35 s (runs: 1.29 s, 1.36 s, 1.35 s)</title>
+<circle class="hit" cx="303.7" cy="406.7" r="10"/><circle class="leafy ring mark" cx="303.7" cy="406.7" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 20 components: 35,107 B, built in 1.58 s (runs: 1.58 s, 1.56 s, 1.72 s)</title>
+<circle class="hit" cx="333.4" cy="394.2" r="10"/><circle class="leafy ring mark" cx="333.4" cy="394.2" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 30 components: 37,097 B, built in 1.79 s (runs: 1.79 s, 2.12 s, 1.75 s)</title>
+<circle class="hit" cx="350.1" cy="384" r="10"/><circle class="leafy ring mark" cx="350.1" cy="384" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 40 components: 38,484 B, built in 2 s (runs: 1.83 s, 2 s, 2.31 s)</title>
+<circle class="hit" cx="361.2" cy="374.7" r="10"/><circle class="leafy ring mark" cx="361.2" cy="374.7" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 50 components: 40,749 B, built in 2.03 s (runs: 1.99 s, 2.03 s, 2.22 s)</title>
+<circle class="hit" cx="378.5" cy="373.7" r="10"/><circle class="leafy ring mark" cx="378.5" cy="373.7" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 60 components: 42,893 B, built in 2.45 s (runs: 2.22 s, 2.59 s, 2.45 s)</title>
+<circle class="hit" cx="394" cy="358.4" r="10"/><circle class="leafy ring mark" cx="394" cy="358.4" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 70 components: 44,233 B, built in 2.52 s (runs: 2.41 s, 2.56 s, 2.52 s)</title>
+<circle class="hit" cx="403.3" cy="356" r="10"/><circle class="leafy ring mark" cx="403.3" cy="356" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 80 components: 45,874 B, built in 3.01 s (runs: 3.01 s, 2.76 s, 3.02 s)</title>
+<circle class="hit" cx="414.3" cy="341.7" r="10"/><circle class="leafy ring mark" cx="414.3" cy="341.7" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 90 components: 47,796 B, built in 2.91 s (runs: 3.37 s, 2.91 s, 2.82 s)</title>
+<circle class="hit" cx="426.8" cy="344.2" r="10"/><circle class="leafy ring mark" cx="426.8" cy="344.2" r="5"/></g>
+<g class="dot"><title>leafy, optimized for speed, 100 components: 48,727 B, built in 3.12 s (runs: 3.1 s, 3.12 s, 3.16 s)</title>
+<circle class="hit" cx="432.6" cy="338.8" r="10"/><circle class="leafy ring mark" cx="432.6" cy="338.8" r="5"/></g>
+<text class="muted" x="225.2" y="433.1" font-size="11" text-anchor="end">1</text>
+<text class="muted" x="441.6" y="331.8" font-size="11">100</text>
+<g class="dot"><title>leafy, optimized for size, 1 component: 21,101 B, built in 2.31 s (runs: 2.15 s, 2.4 s, 2.31 s)</title>
+<circle class="hit" cx="179.3" cy="363.2" r="10"/><rect class="leafy ring mark" x="175.3" y="359.2" width="8" height="8" transform="rotate(45 179.3 363.2)"/></g>
+<g class="dot"><title>leafy, optimized for size, 10 components: 26,183 B, built in 2.48 s (runs: 2.21 s, 2.48 s, 2.59 s)</title>
+<circle class="hit" cx="244.6" cy="357.2" r="10"/><rect class="leafy ring mark" x="240.6" y="353.2" width="8" height="8" transform="rotate(45 244.6 357.2)"/></g>
+<g class="dot"><title>leafy, optimized for size, 20 components: 28,598 B, built in 2.76 s (runs: 2.76 s, 2.83 s, 2.61 s)</title>
+<circle class="hit" cx="271.3" cy="348.6" r="10"/><rect class="leafy ring mark" x="267.3" y="344.6" width="8" height="8" transform="rotate(45 271.3 348.6)"/></g>
+<g class="dot"><title>leafy, optimized for size, 30 components: 30,294 B, built in 2.92 s (runs: 2.85 s, 2.92 s, 3.23 s)</title>
+<circle class="hit" cx="288.7" cy="344" r="10"/><rect class="leafy ring mark" x="284.7" y="340" width="8" height="8" transform="rotate(45 288.7 344)"/></g>
+<g class="dot"><title>leafy, optimized for size, 40 components: 31,301 B, built in 2.96 s (runs: 2.9 s, 2.96 s, 3.07 s)</title>
+<circle class="hit" cx="298.6" cy="342.8" r="10"/><rect class="leafy ring mark" x="294.6" y="338.8" width="8" height="8" transform="rotate(45 298.6 342.8)"/></g>
+<g class="dot"><title>leafy, optimized for size, 50 components: 32,682 B, built in 3.82 s (runs: 3.5 s, 3.87 s, 3.82 s)</title>
+<circle class="hit" cx="311.7" cy="322.3" r="10"/><rect class="leafy ring mark" x="307.7" y="318.3" width="8" height="8" transform="rotate(45 311.7 322.3)"/></g>
+<g class="dot"><title>leafy, optimized for size, 60 components: 34,285 B, built in 3.45 s (runs: 3.42 s, 3.45 s, 3.45 s)</title>
+<circle class="hit" cx="326.2" cy="330.5" r="10"/><rect class="leafy ring mark" x="322.2" y="326.5" width="8" height="8" transform="rotate(45 326.2 330.5)"/></g>
+<g class="dot"><title>leafy, optimized for size, 70 components: 35,386 B, built in 3.83 s (runs: 3.86 s, 3.65 s, 3.83 s)</title>
+<circle class="hit" cx="335.8" cy="322.1" r="10"/><rect class="leafy ring mark" x="331.8" y="318.1" width="8" height="8" transform="rotate(45 335.8 322.1)"/></g>
+<g class="dot"><title>leafy, optimized for size, 80 components: 36,599 B, built in 4.11 s (runs: 4.4 s, 3.91 s, 4.11 s)</title>
+<circle class="hit" cx="346" cy="316.3" r="10"/><rect class="leafy ring mark" x="342" y="312.3" width="8" height="8" transform="rotate(45 346 316.3)"/></g>
+<g class="dot"><title>leafy, optimized for size, 90 components: 38,033 B, built in 4.3 s (runs: 4.3 s, 4.63 s, 4.17 s)</title>
+<circle class="hit" cx="357.6" cy="312.6" r="10"/><rect class="leafy ring mark" x="353.6" y="308.6" width="8" height="8" transform="rotate(45 357.6 312.6)"/></g>
+<g class="dot"><title>leafy, optimized for size, 100 components: 38,632 B, built in 4.54 s (runs: 4.03 s, 4.54 s, 4.95 s)</title>
+<circle class="hit" cx="362.3" cy="308.2" r="10"/><rect class="leafy ring mark" x="358.3" y="304.2" width="8" height="8" transform="rotate(45 362.3 308.2)"/></g>
+<text class="muted" x="170.3" y="379.2" font-size="11" text-anchor="end">1</text>
+<text class="muted" x="371.3" y="301.2" font-size="11">100</text>
+<g class="dot"><title>yew, optimized for speed, 1 component: 69,812 B, built in 1.78 s (runs: 1.78 s, 1.81 s, 1.53 s)</title>
+<circle class="hit" cx="541.4" cy="384.3" r="10"/><circle class="yew ring mark" cx="541.4" cy="384.3" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 10 components: 89,144 B, built in 3.08 s (runs: 2.77 s, 3.12 s, 3.08 s)</title>
+<circle class="hit" cx="615.4" cy="339.7" r="10"/><circle class="yew ring mark" cx="615.4" cy="339.7" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 20 components: 107,233 B, built in 4.76 s (runs: 4.76 s, 4.8 s, 4.65 s)</title>
+<circle class="hit" cx="671.3" cy="304.3" r="10"/><circle class="yew ring mark" cx="671.3" cy="304.3" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 30 components: 120,467 B, built in 6.63 s (runs: 6.61 s, 7.21 s, 6.63 s)</title>
+<circle class="hit" cx="706.6" cy="277.5" r="10"/><circle class="yew ring mark" cx="706.6" cy="277.5" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 40 components: 127,123 B, built in 7.37 s (runs: 7.37 s, 7.32 s, 9.79 s)</title>
+<circle class="hit" cx="722.8" cy="268.9" r="10"/><circle class="yew ring mark" cx="722.8" cy="268.9" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 50 components: 140,564 B, built in 9.66 s (runs: 9.74 s, 9.21 s, 9.66 s)</title>
+<circle class="hit" cx="753.3" cy="246.9" r="10"/><circle class="yew ring mark" cx="753.3" cy="246.9" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 60 components: 152,186 B, built in 11.85 s (runs: 11.23 s, 11.85 s, 12.82 s)</title>
+<circle class="hit" cx="777.3" cy="230.3" r="10"/><circle class="yew ring mark" cx="777.3" cy="230.3" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 70 components: 159,391 B, built in 13.03 s (runs: 14.29 s, 13.03 s, 12.91 s)</title>
+<circle class="hit" cx="791.3" cy="222.5" r="10"/><circle class="yew ring mark" cx="791.3" cy="222.5" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 80 components: 168,405 B, built in 15.38 s (runs: 15.38 s, 14.38 s, 15.46 s)</title>
+<circle class="hit" cx="808" cy="209.1" r="10"/><circle class="yew ring mark" cx="808" cy="209.1" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 90 components: 179,585 B, built in 16.54 s (runs: 16.54 s, 17.54 s, 16.02 s)</title>
+<circle class="hit" cx="827.4" cy="203.2" r="10"/><circle class="yew ring mark" cx="827.4" cy="203.2" r="5"/></g>
+<g class="dot"><title>yew, optimized for speed, 100 components: 184,286 B, built in 17.37 s (runs: 17.37 s, 17.09 s, 19.08 s)</title>
+<circle class="hit" cx="835.2" cy="199.2" r="10"/><circle class="yew ring mark" cx="835.2" cy="199.2" r="5"/></g>
+<text class="muted" x="532.4" y="400.3" font-size="11" text-anchor="end">1</text>
+<text class="muted" x="844.2" y="192.2" font-size="11">100</text>
+<g class="dot"><title>yew, optimized for size, 1 component: 45,585 B, built in 3.13 s (runs: 3.61 s, 3.13 s, 3.01 s)</title>
+<circle class="hit" cx="412.4" cy="338.5" r="10"/><rect class="yew ring mark" x="408.4" y="334.5" width="8" height="8" transform="rotate(45 412.4 338.5)"/></g>
+<g class="dot"><title>yew, optimized for size, 10 components: 58,737 B, built in 4.27 s (runs: 4.25 s, 4.7 s, 4.27 s)</title>
+<circle class="hit" cx="489.2" cy="313.3" r="10"/><rect class="yew ring mark" x="485.2" y="309.3" width="8" height="8" transform="rotate(45 489.2 313.3)"/></g>
+<g class="dot"><title>yew, optimized for size, 20 components: 67,176 B, built in 5.78 s (runs: 5.79 s, 5.76 s, 5.78 s)</title>
+<circle class="hit" cx="529.8" cy="288.6" r="10"/><rect class="yew ring mark" x="525.8" y="284.6" width="8" height="8" transform="rotate(45 529.8 288.6)"/></g>
+<g class="dot"><title>yew, optimized for size, 30 components: 73,743 B, built in 7.16 s (runs: 7.09 s, 8.49 s, 7.16 s)</title>
+<circle class="hit" cx="558" cy="271.2" r="10"/><rect class="yew ring mark" x="554" y="267.2" width="8" height="8" transform="rotate(45 558 271.2)"/></g>
+<g class="dot"><title>yew, optimized for size, 40 components: 76,945 B, built in 8.53 s (runs: 8.53 s, 8.32 s, 9.28 s)</title>
+<circle class="hit" cx="570.9" cy="257" r="10"/><rect class="yew ring mark" x="566.9" y="253" width="8" height="8" transform="rotate(45 570.9 257)"/></g>
+<g class="dot"><title>yew, optimized for size, 50 components: 82,911 B, built in 9.6 s (runs: 9.38 s, 9.6 s, 10.2 s)</title>
+<circle class="hit" cx="593.5" cy="247.4" r="10"/><rect class="yew ring mark" x="589.5" y="243.4" width="8" height="8" transform="rotate(45 593.5 247.4)"/></g>
+<g class="dot"><title>yew, optimized for size, 60 components: 89,136 B, built in 11.55 s (runs: 10.88 s, 11.58 s, 11.55 s)</title>
+<circle class="hit" cx="615.4" cy="232.4" r="10"/><rect class="yew ring mark" x="611.4" y="228.4" width="8" height="8" transform="rotate(45 615.4 232.4)"/></g>
+<g class="dot"><title>yew, optimized for size, 70 components: 92,439 B, built in 13.63 s (runs: 13.89 s, 11.88 s, 13.63 s)</title>
+<circle class="hit" cx="626.4" cy="218.9" r="10"/><rect class="yew ring mark" x="622.4" y="214.9" width="8" height="8" transform="rotate(45 626.4 218.9)"/></g>
+<g class="dot"><title>yew, optimized for size, 80 components: 97,682 B, built in 14.2 s (runs: 14.2 s, 14.78 s, 14.12 s)</title>
+<circle class="hit" cx="643.1" cy="215.6" r="10"/><rect class="yew ring mark" x="639.1" y="211.6" width="8" height="8" transform="rotate(45 643.1 215.6)"/></g>
+<g class="dot"><title>yew, optimized for size, 90 components: 103,498 B, built in 16.31 s (runs: 17.32 s, 15.05 s, 16.31 s)</title>
+<circle class="hit" cx="660.6" cy="204.3" r="10"/><rect class="yew ring mark" x="656.6" y="200.3" width="8" height="8" transform="rotate(45 660.6 204.3)"/></g>
+<g class="dot"><title>yew, optimized for size, 100 components: 105,874 B, built in 17.16 s (runs: 17.16 s, 17.62 s, 16.59 s)</title>
+<circle class="hit" cx="667.5" cy="200.2" r="10"/><rect class="yew ring mark" x="663.5" y="196.2" width="8" height="8" transform="rotate(45 667.5 200.2)"/></g>
+<text class="muted" x="403.4" y="354.5" font-size="11" text-anchor="end">1</text>
+<text class="muted" x="676.5" y="193.2" font-size="11">100</text>
+<text class="ink" x="88" y="484" font-size="15" font-weight="600">With 1 component: 2.4× smaller, 1.4× faster to build</text>
+<text class="ink" x="848" y="164" font-size="15" font-weight="600" text-anchor="end">With 100 components: 3.2× smaller, 4.6× faster to build</text>
 </svg>

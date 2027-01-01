@@ -1,6 +1,6 @@
 //! Stylesheets written at compile time by [`css!`](crate::css) and
 //! [`global_css!`](crate::global_css), put on the page the first time
-//! they're needed: nothing is parsed, hashed or looked up at runtime.
+//! they're needed: nothing is parsed or hashed at runtime.
 //!
 //! A stylesheet can't contain `</style`, which would end its `<style>`:
 //!
@@ -12,7 +12,7 @@ use crate::{Classes, IntoPropValue};
 #[cfg(not(target_arch = "wasm32"))]
 use std::cell::RefCell;
 #[cfg(target_arch = "wasm32")]
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 /// A [`css!`](crate::css) class. Its stylesheet goes on the page when it
 /// first becomes one of an element's [`Classes`], not where the macro is
@@ -59,15 +59,23 @@ impl IntoPropValue<Option<Classes>> for CssClass {
 /// A stylesheet from [`css!`](crate::css) or
 /// [`global_css!`](crate::global_css): its CSS, and the class its rules are
 /// scoped to.
+#[cfg(not(target_arch = "wasm32"))]
 pub struct Css {
     /// Empty for a global stylesheet.
     class: &'static str,
     css: &'static str,
-    #[cfg(target_arch = "wasm32")]
-    registered: AtomicBool,
+}
+
+/// A stylesheet from [`css!`](crate::css) or
+/// [`global_css!`](crate::global_css).
+#[cfg(target_arch = "wasm32")]
+pub struct Css {
+    /// Its CSS, with `\u{1}` for the class its rules are scoped to.
+    css: &'static str,
+    /// The class, once it's on the page, which also numbers it.
+    class: AtomicPtr<String>,
     /// If it's on the page, the stylesheet put on the page before it (see
     /// `ADDED`).
-    #[cfg(target_arch = "wasm32")]
     next: AtomicPtr<Css>,
 }
 
@@ -78,15 +86,13 @@ thread_local! {
     static RENDERING: RefCell<Option<Vec<&'static Css>>> = const { RefCell::new(None) };
 }
 
+#[cfg(target_arch = "wasm32")]
 impl Css {
     #[doc(hidden)]
-    pub const fn __new(class: &'static str, css: &'static str) -> Self {
+    pub const fn __new(css: &'static str) -> Self {
         Self {
-            class,
             css,
-            #[cfg(target_arch = "wasm32")]
-            registered: AtomicBool::new(false),
-            #[cfg(target_arch = "wasm32")]
+            class: AtomicPtr::new(std::ptr::null_mut()),
             next: AtomicPtr::new(std::ptr::null_mut()),
         }
     }
@@ -94,16 +100,28 @@ impl Css {
     /// Puts the stylesheet on the page, the first time, and returns its
     /// class (empty for a global stylesheet).
     ///
-    /// In the browser, it goes in a `<style>` of its own at the end of
-    /// `<head>`, unless the same stylesheet (another `css!` of the same
-    /// rules) is already there. On the server, called while rendering, it's one of the
-    /// render's [`RenderedCss`] (otherwise, it does nothing there).
+    /// It goes in a `<style>` of its own at the end of `<head>`, unless the
+    /// same stylesheet (another `css!` of the same rules) is already there.
     pub fn register(&'static self) -> &'static str {
-        #[cfg(target_arch = "wasm32")]
-        if !self.registered.swap(true, Ordering::Relaxed) {
-            add_once(self);
+        // SAFETY: null or leaked (by `add_once`).
+        match unsafe { self.class.load(Ordering::Relaxed).as_ref() } {
+            Some(class) => class,
+            None => add_once(self),
         }
-        #[cfg(not(target_arch = "wasm32"))]
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Css {
+    #[doc(hidden)]
+    pub const fn __new(class: &'static str, css: &'static str) -> Self {
+        Self { class, css }
+    }
+
+    /// Returns the stylesheet's class (empty for a global stylesheet). Called
+    /// while rendering, it's one of the render's [`RenderedCss`]; otherwise,
+    /// this does nothing else on a server.
+    pub fn register(&'static self) -> &'static str {
         note(std::slice::from_ref(&self));
         self.class
     }
@@ -126,26 +144,40 @@ impl Css {
 static ADDED: AtomicPtr<Css> = AtomicPtr::new(std::ptr::null_mut());
 
 /// Puts `css` on the page, unless the same stylesheet (another `css!` or
-/// `global_css!` of the same rules) is already there. (Once per `Css`.)
+/// `global_css!` of the same rules) is already there, and returns its class.
+/// (Once per `Css`.)
 #[cfg(target_arch = "wasm32")]
 #[inline(never)]
-fn add_once(css: &'static Css) {
+fn add_once(css: &'static Css) -> &'static str {
     let first = ADDED.load(Ordering::Relaxed);
     let mut p = first;
+    let mut number = 0;
     // SAFETY: the list only ever holds `&'static Css`s.
     while let Some(other) = unsafe { p.as_ref() } {
-        if same(other, css) {
-            return;
+        if other.css == css.css {
+            css.class
+                .store(other.class.load(Ordering::Relaxed), Ordering::Relaxed);
+            return css.register();
         }
+        number += 1;
         p = other.next.load(Ordering::Relaxed);
     }
+    let class = if css.css.contains('\u{1}') {
+        format!("sc-{number}")
+    } else {
+        String::new()
+    };
+    crate::dom::add_style(&css.css.replace('\u{1}', &class));
+    css.class
+        .store(Box::into_raw(Box::new(class)), Ordering::Relaxed);
     css.next.store(first, Ordering::Relaxed);
     ADDED.store(css as *const Css as *mut Css, Ordering::Relaxed);
-    crate::dom::add_style(css.css);
+    css.register()
 }
 
 /// Whether `a` and `b` are the same stylesheet: the same `Css`, or another
 /// `css!` (or `global_css!`) of the same rules.
+#[cfg(not(target_arch = "wasm32"))]
 fn same(a: &Css, b: &Css) -> bool {
     std::ptr::eq(a, b) || (a.class == b.class && a.css == b.css)
 }

@@ -447,7 +447,7 @@ fn gen_node(node: &Node) -> TokenStream {
             let inner = gen_nodes(children);
             quote!(::leafy::Html::__keyed(::leafy::__key(#key), #inner))
         }
-        Node::Text(s) => quote!(::leafy::Html::Text(::leafy::AttrValue::Static(#s))),
+        Node::Text(s) => quote!(::leafy::Html::__text_static(#s)),
         Node::Block(tokens) => {
             let e = block_expr(tokens.clone());
             quote_spanned!(tokens.span()=> {
@@ -488,18 +488,18 @@ fn gen_children(nodes: &[Node]) -> TokenStream {
     if nodes.len() <= 1 {
         return gen_nodes(nodes);
     }
-    let items = nodes.iter().map(|n| {
-        let html = gen_node(n);
-        if matches!(n, Node::For(_) | Node::Iter(_)) {
-            quote!(::leafy::__children_extend(&mut __c, #html);)
-        } else {
-            quote!(::leafy::__children_push(&mut __c, #html);)
+    let items = nodes.iter().map(|n| match n {
+        Node::Block(tokens) => push_block(tokens),
+        Node::For(_) | Node::Iter(_) => {
+            let html = gen_node(n);
+            quote!(::leafy::__child_items(#html))
         }
+        n => child_dyn(gen_node(n)),
     });
     quote!({
-        let mut __c = ::std::vec::Vec::new();
-        #(#items)*
-        ::leafy::Html::__from_vec(__c)
+        let __f = ::leafy::__begin();
+        #(#items;)*
+        ::leafy::__end_children(__f)
     })
 }
 
@@ -547,8 +547,19 @@ fn gen_component(c: &Component) -> TokenStream {
             quote_spanned!(name.span()=> .#name(#v))
         });
         let children = children.map(|ch| quote!(.children(#ch)));
-        return quote!(::leafy::__comp_b::<#path, _>(#key, <<#path as ::leafy::BaseComponent>::Properties as ::leafy::Properties>::builder()
-            #(#sets)* #children));
+        let comp = quote!(::leafy::__comp_end::<#path, _>(
+            <<#path as ::leafy::BaseComponent>::Properties as ::leafy::Properties>::__builder(
+                ::leafy::__comp_begin::<#path>()
+            )
+            #(#sets)* #children
+        ));
+        return match &c.key {
+            Some(k) => quote!({
+                let __k = ::leafy::__key(#k);
+                ::leafy::__comp_keyed(#comp, __k)
+            }),
+            None => comp,
+        };
     };
     quote!(::leafy::__comp::<#path>(#key, #props))
 }
@@ -1041,6 +1052,16 @@ fn gen_nested(node: &Node, tags: &[String]) -> TokenStream {
     with_ns(ns, || gen_node(node))
 }
 
+/// Pushes the value of a `{ .. }` as a child.
+fn push_block(tokens: &TokenStream) -> TokenStream {
+    let e = block_expr(tokens.clone());
+    quote_spanned!(tokens.span()=> {
+        #[allow(unused_imports)]
+        use ::leafy::{__SpecAny as _, __SpecStr as _};
+        match ::leafy::__W(#e) { __w => (&__w).__kind().__push(__w) }
+    })
+}
+
 fn child_dyn(html: TokenStream) -> TokenStream {
     quote!(::leafy::__child_html(#html))
 }
@@ -1099,14 +1120,7 @@ fn lower(node: &Node, ancestors: &mut Vec<&'static str>, out: &mut Vec<T>, tags:
                 out.push(T::Text(s.clone()));
             }
         }
-        Node::Block(tokens) => {
-            let e = block_expr(tokens.clone());
-            out.push(T::Hole(quote_spanned!(tokens.span()=> {
-                #[allow(unused_imports)]
-                use ::leafy::{__SpecAny as _, __SpecStr as _};
-                match ::leafy::__W(#e) { __w => (&__w).__kind().__push(__w) }
-            })))
-        }
+        Node::Block(tokens) => out.push(T::Hole(push_block(tokens))),
         _ => out.push(T::Hole(child_dyn(gen_nested(node, tags)))),
     }
 }
@@ -1356,7 +1370,11 @@ impl Emitter {
                             // other parsers of server-rendered pages may (and
                             // it costs nothing after compression).
                             self.html.push_str("=\"");
-                            escape_attr(v, &mut self.html);
+                            if name == "style" {
+                                escape_attr(&crate::css::minify(v), &mut self.html);
+                            } else {
+                                escape_attr(v, &mut self.html);
+                            }
                             self.html.push('"');
                         }
                     }

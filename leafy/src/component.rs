@@ -5,55 +5,127 @@
 
 use crate::dom::Node;
 use crate::dom::{self, M, Pos};
-use crate::vdom::{Html, Key};
+use crate::vdom::{Html, Key, Kind};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::marker::PhantomData;
 use std::rc::{Rc, Weak};
 
 /// Properties of a component.
-pub trait Properties: PartialEq {
+///
+/// `html!` writes a component's properties one by one, as it evaluates them,
+/// straight to where they'll live (the builder is just the pointer, and which
+/// were set), then the defaults of the rest are filled in, by one function
+/// per type. So a use of a component costs a store per property given.
+///
+/// (An early return, e.g. by `?`, in a property's expression leaks those
+/// before it.)
+pub trait Properties: PartialEq + Sized {
     #[doc(hidden)]
     type Builder;
+    /// Sets the properties of the uninitialized `props`.
     #[doc(hidden)]
-    fn builder() -> Self::Builder;
-}
-
-#[doc(hidden)]
-pub struct UnitBuilder;
-impl UnitBuilder {
-    #[inline(always)]
-    pub fn build(self) {}
+    fn __builder(props: *mut Self) -> Self::Builder;
+    /// Sets those that have a default and aren't in `set` (by bit).
+    ///
+    /// # Safety
+    ///
+    /// `props` is valid for writes, and those are uninitialized.
+    #[doc(hidden)]
+    unsafe fn __defaults(props: *mut Self, set: u64);
 }
 
 /// A properties builder with every required property set.
 #[doc(hidden)]
 pub trait Build {
     type Output;
-    fn __build(self) -> Self::Output;
+    /// The properties, and which of those that have defaults were set.
+    fn __finish(self) -> (*mut Self::Output, u64);
 }
+
+#[doc(hidden)]
+pub struct UnitBuilder(*mut ());
 
 impl Build for UnitBuilder {
     type Output = ();
     #[inline(always)]
-    fn __build(self) {}
-}
-
-/// Builds the properties and the component together (one call per use).
-#[doc(hidden)]
-#[inline(never)]
-pub fn __comp_b<C: BaseComponent, B: Build<Output = C::Properties>>(
-    key: Option<Key>,
-    b: B,
-) -> Html {
-    __comp::<C>(key, b.__build())
+    fn __finish(self) -> (*mut (), u64) {
+        (self.0, 0)
+    }
 }
 
 impl Properties for () {
     type Builder = UnitBuilder;
     #[inline(always)]
-    fn builder() -> UnitBuilder {
-        UnitBuilder
+    fn __builder(props: *mut ()) -> UnitBuilder {
+        UnitBuilder(props)
+    }
+    unsafe fn __defaults(_: *mut (), _: u64) {}
+}
+
+/// Allocates a component, for [`__comp_end`] to finish: its uninitialized
+/// properties.
+#[doc(hidden)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub fn __comp_begin<C: BaseComponent>() -> *mut C::Properties {
+    let rc = Rc::<VCompG<PropsOf<C>>>::new_uninit();
+    let p = Rc::into_raw(rc) as *mut VCompG<PropsOf<C>>;
+    // SAFETY: a field of the allocation.
+    unsafe { &raw mut (*p).props.props }
+}
+
+/// Makes the component whose properties `b` set (once each, in what
+/// [`__comp_begin`] returned).
+#[doc(hidden)]
+#[inline(always)]
+pub fn __comp_end<C: BaseComponent, B: Build<Output = C::Properties>>(b: B) -> Html {
+    let (props, set) = b.__finish();
+    comp_end::<C>(props, set)
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn comp_end<C: BaseComponent>(props: *mut C::Properties, set: u64) -> Html {
+    // SAFETY: `props` is from `__comp_begin`, and `set` says which it lacks.
+    unsafe {
+        C::Properties::__defaults(props, set);
+        let p = props
+            .byte_sub(std::mem::offset_of!(VCompG<PropsOf<C>>, props.props))
+            .cast::<VCompG<PropsOf<C>>>();
+        (&raw mut (*p).key).write(None);
+        (&raw mut (*p).type_id).write(TypeId::of::<PropsOf<C>>());
+        let rc: Rc<VComp> = Rc::from_raw(p);
+        comp_html(rc)
+    }
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn comp_html(rc: Rc<VComp>) -> Html {
+    Kind::Comp(rc).into()
+}
+
+/// `html` (a component just made) with a key.
+#[doc(hidden)]
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub fn __comp_keyed(mut html: Html, key: Key) -> Html {
+    if let Some(Kind::Comp(c)) = html.kind_mut()
+        && let Some(c) = Rc::get_mut(c)
+    {
+        c.key = Some(key);
+    }
+    html
+}
+
+/// Properties made by `f`, which sets them in the memory it's given (see
+/// `props!`).
+#[doc(hidden)]
+#[inline(always)]
+pub fn __props<P: Properties, B: Build<Output = P>>(f: impl FnOnce(P::Builder) -> B) -> P {
+    let mut props = std::mem::MaybeUninit::uninit();
+    let (p, set) = f(P::__builder(props.as_mut_ptr())).__finish();
+    // SAFETY: `f` set the required ones, and `set` says which others.
+    unsafe {
+        P::__defaults(p, set);
+        props.assume_init()
     }
 }
 
@@ -116,7 +188,7 @@ pub fn __comp<C: BaseComponent>(key: Option<Key>, props: C::Properties) -> Html 
             _c: PhantomData,
         },
     });
-    Html::Comp(rc)
+    comp_html(rc)
 }
 
 /// A mounted component.
@@ -134,8 +206,8 @@ pub struct CompState {
     pub(crate) before: Option<Node>,
     pub(crate) own_anchor: bool,
     pub(crate) parent: Option<Weak<CompState>>,
-    /// A context this component provides (a `ProviderCell<T>`).
-    pub(crate) provides: RefCell<Option<Rc<dyn Any>>>,
+    /// A context this component provides (if any).
+    pub(crate) provides: RefCell<Option<Rc<crate::context::ProviderCell>>>,
     pub(crate) depth: u32,
     pub(crate) dirty: Cell<bool>,
     pub(crate) dead: Cell<bool>,
@@ -148,7 +220,7 @@ pub(crate) trait Destroy {
 
 thread_local! {
     static CURRENT: RefCell<Option<Rc<CompState>>> = const { RefCell::new(None) };
-    static HOOK_INDEX: Cell<usize> = const { Cell::new(0) };
+    pub(crate) static HOOK_INDEX: Cell<usize> = const { Cell::new(0) };
     static QUEUE: RefCell<Vec<Rc<CompState>>> = const { RefCell::new(Vec::new()) };
     static EFFECTS: RefCell<Vec<Box<dyn FnOnce()>>> = const { RefCell::new(Vec::new()) };
     static SCHEDULED: Cell<bool> = const { Cell::new(false) };
@@ -261,7 +333,7 @@ impl CompState {
         // As yew: this component's effects run after those of the children
         // it mounts or updates now.
         let effects = EFFECTS.with_borrow_mut(|e| e.split_off(start));
-        let old = self.last.replace(Html::Empty);
+        let old = self.last.take();
         let mut m = self.m.take();
         let pos = self.pos();
         if m.is_empty() && old.is_empty() {
@@ -317,40 +389,43 @@ pub fn current() -> Rc<CompState> {
         .expect("hooks must be called while rendering a component")
 }
 
-/// The `index`th hook slot of the current component, created by `init` the
-/// first time. Non-generic.
-#[inline(never)]
-fn hook_slot(type_id: TypeId, init: Thunk<'_, (), Rc<dyn Any>>) -> Rc<dyn Any> {
+/// The current component's next hook slot, if it has been made (then it must
+/// be of type `type_id`; otherwise, [`add_slot`] makes it).
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn next_slot(type_id: TypeId) -> Option<Rc<dyn Any>> {
     let comp = current();
     let index = HOOK_INDEX.get();
     HOOK_INDEX.set(index + 1);
-    let existing = comp.hooks.borrow().get(index).cloned();
-    let slot = match existing {
-        Some(slot) => slot,
-        None => {
-            let slot = init.call(());
-            comp.hooks.borrow_mut().push(slot.clone());
-            slot
-        }
-    };
-    assert!(
-        (*slot).type_id() == type_id,
-        "hooks called in a different order"
-    );
+    let slot = comp.hooks.borrow().get(index).cloned();
+    check_order(slot.as_ref().is_none_or(|s| (**s).type_id() == type_id));
     slot
+}
+
+/// Panics unless `same`: a slot is of the type that the hook made it with.
+#[inline(never)]
+pub(crate) fn check_order(same: bool) {
+    assert!(same, "hooks called in a different order");
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn add_slot(slot: Rc<dyn Any>) {
+    current().hooks.borrow_mut().push(slot);
 }
 
 /// The current component's next hook slot, holding a `T` made by `init` the
 /// first time.
 #[doc(hidden)]
 #[inline]
-pub fn use_slot<T: 'static>(init: Thunk<'_, (), T>) -> Rc<T> {
-    let slot = hook_slot(
-        TypeId::of::<T>(),
-        Thunk::new(&mut Some(move |()| Rc::new(init.call(())) as Rc<dyn Any>)),
-    );
-    // SAFETY: checked by `hook_slot`.
-    unsafe { Rc::from_raw(Rc::into_raw(slot) as *const T) }
+pub fn use_slot<T: 'static>(init: impl FnOnce() -> T) -> Rc<T> {
+    match next_slot(TypeId::of::<T>()) {
+        // SAFETY: checked by `next_slot`.
+        Some(slot) => unsafe { Rc::from_raw(Rc::into_raw(slot) as *const T) },
+        None => {
+            let slot = Rc::new(init());
+            add_slot(slot.clone());
+            slot
+        }
+    }
 }
 
 /// A `FnOnce(A) -> T`, erased without a vtable: a pointer to an
@@ -376,6 +451,13 @@ impl<'a, A, T> Thunk<'a, A, T> {
             call: call_thunk::<A, T, F>,
             _marker: PhantomData,
         }
+    }
+
+    /// Which function it is: another's differs, unless they're the same code
+    /// (so if `T` has a vtable, it's for the same type).
+    #[inline(always)]
+    pub(crate) fn function(&self) -> *const () {
+        self.call as *const ()
     }
 
     #[inline(always)]
@@ -487,14 +569,14 @@ pub(crate) fn flush() {
 
 /// Mounts `C` (with properties) as the last child of `root`.
 pub(crate) fn mount_root(html: Html, root: &Node) -> Rc<CompState> {
-    let Html::Comp(vcomp) = html else {
+    let Kind::Comp(vcomp) = html.kind() else {
         unreachable!()
     };
     // As yew: the root's previous contents are replaced.
     dom::clear(root);
     // (Possibly while already flushing, e.g. from an effect.)
     let flushing = FLUSHING.replace(true);
-    let state = CompState::mount(&vcomp, Pos::append(root), None);
+    let state = CompState::mount(vcomp, Pos::append(root), None);
     FLUSHING.set(flushing);
     if !flushing {
         flush();

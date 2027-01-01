@@ -42,7 +42,7 @@ pub fn fetch_base_url() -> Option<String> {
     }
 }
 
-#[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
+#[cfg(all(feature = "query", target_arch = "wasm32", not(target_os = "wasi")))]
 pub fn compose_path(pathname: &str, query: &str) -> Option<String> {
     gloo::utils::window()
         .location()
@@ -55,7 +55,10 @@ pub fn compose_path(pathname: &str, query: &str) -> Option<String> {
         })
 }
 
-#[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+#[cfg(all(
+    feature = "query",
+    any(not(target_arch = "wasm32"), target_os = "wasi")
+))]
 pub fn compose_path(pathname: &str, query: &str) -> Option<String> {
     let query = query.trim();
 
@@ -69,6 +72,7 @@ pub fn compose_path(pathname: &str, query: &str) -> Option<String> {
 // TODO: remove the cfg after wasm-bindgen-test stops emitting the function unconditionally
 #[cfg(all(
     test,
+    feature = "query",
     target_arch = "wasm32",
     any(target_os = "unknown", target_os = "none")
 ))]

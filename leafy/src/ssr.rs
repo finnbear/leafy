@@ -2,7 +2,7 @@
 
 use crate::component::{__comp, BaseComponent, CompState, with_ssr};
 use crate::css::{self, RenderedCss};
-use crate::vdom::{Dyn, Html, SsrHole};
+use crate::vdom::{Dyn, Html, Kind, SsrHole};
 use std::rc::Rc;
 
 /// Renders a component to an HTML string, on the current thread.
@@ -188,23 +188,23 @@ fn render(html: &Html, owner: Option<&Rc<CompState>>, out: &mut String, head: &m
     }
     DEPTH.set(DEPTH.get() + 1);
     let _depth = Depth;
-    match html {
-        Html::Empty | Html::VRef(_) => {}
-        Html::Text(t) => escape(t, false, out),
-        Html::Raw(r) => out.push_str(r),
-        Html::List(l) => {
+    match html.kind() {
+        Kind::Empty | Kind::VRef(_) => {}
+        Kind::Text(t) => escape(t, false, out),
+        Kind::Raw(r) => out.push_str(r),
+        Kind::List(l) => {
             for c in &l.children {
                 render(c, owner, out, head);
             }
         }
-        Html::Comp(vcomp) => {
+        Kind::Comp(vcomp) => {
             let state = CompState::new_ssr(vcomp, owner);
             if let Some(html) = state.run() {
                 render(&html, Some(&state), out, head);
             }
             state.hooks.take();
         }
-        Html::Tpl(t) => {
+        Kind::Tpl(t) => {
             let tpl = t.tpl;
             let mut pos = 0;
             // A textarea's content, to go after its start tag.
@@ -236,10 +236,12 @@ fn render(html: &Html, owner: Option<&Rc<CompState>>, out: &mut String, head: &m
                         escape(classes.as_str(), true, out);
                         out.push('"');
                     }
-                    (b's', Dyn::Child(Html::Text(text))) if raw_text_safe(text) => {
-                        out.push_str(text)
-                    }
-                    (b'c' | b's', Dyn::Child(child)) => render(child, owner, out, head),
+                    (b'c' | b's', Dyn::Child(child)) => match child.kind() {
+                        Kind::Text(text) if kind == b's' && raw_text_safe(text) => {
+                            out.push_str(text)
+                        }
+                        _ => render(child, owner, out, head),
+                    },
                     _ => {}
                 }
             }
